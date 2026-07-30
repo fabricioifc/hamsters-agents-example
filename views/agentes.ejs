@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Agentes</title>
+</head>
+
+<body>
+
+    <h1>Lista de Agentes</h1>
+
+    <ul>
+
+        <% agentes.forEach(agente=> { %>
+
+            <li>
+
+                <a href="/agentes/<%= agente.id %>">
+
+                    <%= agente.nome %>
+
+                </a>
+
+            </li>
+
+            <% }) %>
+
+    </ul>
+
+</body>
+
+</html>
