@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Agentes</title>
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>
@@ -11,22 +12,35 @@
     <h1>Lista de Agentes</h1>
 
     <ul>
-
         <% agentes.forEach(agente=> { %>
-
             <li>
-
                 <a href="/agentes/<%= agente.id %>">
-
-                    <%= agente.nome %> <% if (agente.codinome) { %>(<%= agente.codinome %>)<% } %>
-
+                    <%= agente.nome %>
+                        <% if (agente.codinome) { %>(<%= agente.codinome %>)<% } %>
                 </a>
-
             </li>
-
             <% }) %>
-
     </ul>
+
+    <hr>
+
+    <h2>Cadastrar Novo Agente</h2>
+    <form action="/agentes" method="POST">
+        <div>
+            <label for="nome">Nome *:</label>
+            <input type="text" id="nome" name="nome" required>
+        </div>
+        <br>
+        <div>
+            <label for="codinome">Codinome:</label>
+            <input type="text" id="codinome" name="codinome">
+        </div>
+        <br>
+        <button type="submit">Cadastrar Agente</button>
+    </form>
+
+    <br>
+    <a href="/">Voltar ao início</a>
 
 </body>
 

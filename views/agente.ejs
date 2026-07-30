@@ -6,6 +6,7 @@
     <title>
         <%= agente.nome %>
     </title>
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>
@@ -13,9 +14,8 @@
     <h1>
         <%= agente.nome %>
     </h1>
-
     <p><strong>Codinome:</strong>
-        <%= agente.codinome %>
+        <%= agente.codinome || 'Sem codinome' %>
     </p>
 
     <h2>Missões</h2>
@@ -26,15 +26,56 @@
             <ul>
                 <% missoes.forEach(missao=> { %>
                     <li>
-                        <%= missao.titulo %> — <em>
-                                <%= missao.status %>
-                            </em>
+                        <!-- Checkbox submit automático via PUT -->
+                        <form action="/missoes/<%= missao.id %>?_method=PUT" method="POST"
+                            style="margin: 0; padding: 0; border: none; background: transparent;">
+                            <input type="hidden" name="agente_id" value="<%= agente.id %>">
+                            <input type="hidden" name="status"
+                                value="<%= missao.status === 'concluída' ? 'em andamento' : 'concluída' %>">
+                            <input type="checkbox" onChange="this.form.submit()" <%=missao.status==='concluída'
+                                ? 'checked' : '' %>>
+                        </form>
+
+                        <span class="<%= missao.status === 'concluída' ? 'done' : '' %>" style="flex-grow: 1;">
+                            <%= missao.titulo %>
+                        </span>
+
+                        <span class="badge">
+                            <%= missao.status %>
+                        </span>
+
+                        <!-- Botão de Deletar Missão -->
+                        <form action="/missoes/<%= missao.id %>?_method=DELETE" method="POST"
+                            style="margin: 0; padding: 0; border: none; background: transparent;">
+                            <input type="hidden" name="agente_id" value="<%= agente.id %>">
+                            <button type="submit" class="btn-danger"
+                                onclick="return confirm('Deseja excluir esta missão?')">Excluir</button>
+                        </form>
                     </li>
                     <% }) %>
             </ul>
             <% } %>
 
-                <a href="/agentes">Voltar</a>
+                <hr>
+
+                <h3>Cadastrar Nova Missão</h3>
+                <form action="/agentes/<%= agente.id %>/missoes" method="POST">
+                    <div style="margin-bottom: 1rem;">
+                        <label for="titulo">Título da Missão *:</label>
+                        <input type="text" id="titulo" name="titulo" required>
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label for="status">Status:</label>
+                        <select id="status" name="status">
+                            <option value="em andamento">Em andamento</option>
+                            <option value="concluída">Concluída</option>
+                        </select>
+                    </div>
+                    <button type="submit">Cadastrar Missão</button>
+                </form>
+
+                <br>
+                <a href="/agentes">← Voltar para Agentes</a>
 
 </body>
 

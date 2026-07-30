@@ -1,15 +1,21 @@
 const express = require("express");
+const methodOverride = require("method-override");
 const pool = require("./data/db");
 
 const app = express();
 const PORT = 3000;
 
 app.use(express.json());
+// Suporte ao envio de formulários HTML (application/x-www-form-urlencoded)
+app.use(express.urlencoded({ extended: true }));
 
-// arquivos estáticos
+// Permite sobrescrever métodos HTTP via query string ?_method=PUT ou DELETE
+app.use(methodOverride("_method"));
+
+// Arquivos estáticos
 app.use(express.static("public"));
 
-// define o EJS
+// Define o EJS
 app.set("view engine", "ejs");
 
 app.use((req, res, next) => {
@@ -22,7 +28,6 @@ app.get("/", (req, res) => {
     res.render("index", {
         titulo: "🐹 Agência Internacional de Hamsters Espiões"
     });
-
 });
 
 // Lista todos
@@ -64,13 +69,17 @@ app.get("/agentes/:id", async (req, res) => {
 app.post("/agentes", async (req, res) => {
     const { nome, codinome } = req.body;
 
+    // Validação de campo obrigatório sem tocar no banco
+    if (!nome || !nome.trim()) {
+        return res.status(400).send("O campo 'nome' é obrigatório.");
+    }
+
     try {
         await pool.query(
             "INSERT INTO agentes (nome, codinome) VALUES ($1, $2)",
-            [nome, codinome]
+            [nome.trim(), codinome ? codinome.trim() : null]
         );
 
-        // volta para a lista de agentes
         res.redirect("/agentes");
     } catch (err) {
         console.error(err);
@@ -83,6 +92,11 @@ app.post("/agentes/:id/missoes", async (req, res) => {
     const agenteId = Number(req.params.id);
     const { titulo, status } = req.body;
 
+    // Validação prévia
+    if (!titulo || !titulo.trim()) {
+        return res.status(400).send("O campo 'titulo' da missão é obrigatório.");
+    }
+
     try {
         const agenteResult = await pool.query("SELECT id FROM agentes WHERE id = $1", [agenteId]);
         if (agenteResult.rows.length === 0) {
@@ -91,7 +105,7 @@ app.post("/agentes/:id/missoes", async (req, res) => {
 
         await pool.query(
             "INSERT INTO missoes (titulo, status, agente_id) VALUES ($1, $2, $3)",
-            [titulo, status || "em andamento", agenteId]
+            [titulo.trim(), status || "em andamento", agenteId]
         );
 
         res.redirect(`/agentes/${agenteId}`);
@@ -101,7 +115,45 @@ app.post("/agentes/:id/missoes", async (req, res) => {
     }
 });
 
-// Listar todos (sem tela)
+// Atualiza status/dados da missão (UPDATE)
+app.put("/missoes/:id", async (req, res) => {
+    const missaoId = Number(req.params.id);
+    const { status, agente_id } = req.body;
+
+    // Validação prévia
+    if (!status || !status.trim()) {
+        return res.status(400).send("O campo 'status' é obrigatório.");
+    }
+
+    try {
+        await pool.query(
+            "UPDATE missoes SET status = $1 WHERE id = $2",
+            [status.trim(), missaoId]
+        );
+
+        // Redireciona de volta para a página do agente correspondente
+        res.redirect(`/agentes/${agente_id}`);
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao atualizar missão.");
+    }
+});
+
+// Deleta missão (DELETE)
+app.delete("/missoes/:id", async (req, res) => {
+    const missaoId = Number(req.params.id);
+    const { agente_id } = req.body;
+
+    try {
+        await pool.query("DELETE FROM missoes WHERE id = $1", [missaoId]);
+        res.redirect(`/agentes/${agente_id}`);
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao excluir missão.");
+    }
+});
+
+// API - Listar todos (sem tela)
 app.get("/api/agentes", async (req, res) => {
     try {
         const result = await pool.query("SELECT * FROM agentes ORDER BY id");
