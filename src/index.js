@@ -1,4 +1,5 @@
 const express = require("express");
+const path = require('path')
 const methodOverride = require("method-override");
 const pool = require("./data/db");
 
@@ -16,6 +17,7 @@ app.use(methodOverride("_method"));
 app.use(express.static("public"));
 
 // Define o EJS
+app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "ejs");
 
 app.use((req, res, next) => {
