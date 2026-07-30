@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: agencia_hamsters_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_hamster:/var/lib/postgresql
+      - ./src/data/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+volumes:
+  pgdata_hamster:

@@ -14,11 +14,27 @@
         <%= agente.nome %>
     </h1>
 
-    <p><strong>Missão:</strong>
-        <%= agente.missao %>
+    <p><strong>Codinome:</strong>
+        <%= agente.codinome %>
     </p>
 
-    <a href="/agentes">Voltar</a>
+    <h2>Missões</h2>
+
+    <% if (missoes.length===0) { %>
+        <p>Nenhuma missão cadastrada.</p>
+        <% } else { %>
+            <ul>
+                <% missoes.forEach(missao=> { %>
+                    <li>
+                        <%= missao.titulo %> — <em>
+                                <%= missao.status %>
+                            </em>
+                    </li>
+                    <% }) %>
+            </ul>
+            <% } %>
+
+                <a href="/agentes">Voltar</a>
 
 </body>
 

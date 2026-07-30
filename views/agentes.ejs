@@ -18,7 +18,7 @@
 
                 <a href="/agentes/<%= agente.id %>">
 
-                    <%= agente.nome %>
+                    <%= agente.nome %> <% if (agente.codinome) { %>(<%= agente.codinome %>)<% } %>
 
                 </a>
 
