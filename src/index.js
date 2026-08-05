@@ -2,6 +2,7 @@ const express = require("express");
 const path = require('path')
 const methodOverride = require("method-override");
 const pool = require("./data/db");
+const session = require("express-session");
 
 const app = express();
 const PORT = 3000;
@@ -19,6 +20,24 @@ app.use(express.static("public"));
 // Define o EJS
 app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "ejs");
+
+app.use(session({
+    // assina o cookie, evita adulteração
+    secret: process.env.SESSION_SECRET || 'ifcvideira',
+    resave: false,          // não salva sessão se não houver alterações
+    saveUninitialized: true, // não cria sessão se não houver login
+    cookie: {
+        // impede acesso ao cookie via JavaScript (XSS)
+        httpOnly: true,
+        // true em produção, exige HTTPS
+        secure: false,
+        // impede envio do cookie em requisições cross-site (CSRF)
+        sameSite: "strict",
+        // 1 hora, depois disso o cookie expira e o usuário precisa logar novamente
+        maxAge: 1000 * 60 * 60
+    }
+}));
+
 
 app.use((req, res, next) => {
     console.log(`${req.method} ${req.url}`);

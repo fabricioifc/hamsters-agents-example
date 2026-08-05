@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutorial: Agência de Hamsters Espiões</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/xml.min.js"></script>
+<style>
+    :root {
+        --bg: #0f1220;
+        --bg-alt: #171b2e;
+        --card: #1b1f37;
+        --accent: #f4b942;
+        --accent-2: #ff6b6b;
+        --text: #e8e8f0;
+        --text-dim: #9a9ab5;
+        --code-bg: #14172a;
+        --border: #2a2f4a;
+        --success: #6bcf7f;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0; padding: 0; height: 100%;
+        background: radial-gradient(circle at 20% -10%, #232a4d 0%, var(--bg) 55%);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+    }
+    .progress-bar {
+        position: fixed; top: 0; left: 0; width: 100%; height: 5px;
+        background: var(--border); z-index: 50;
+    }
+    .progress-fill {
+        height: 100%; width: 4.7%;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        transition: width .35s ease;
+    }
+    .menu-toggle {
+        position: fixed; top: 16px; left: 16px; z-index: 60;
+        background: var(--card); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: .9rem;
+    }
+    .menu-toggle:hover { border-color: var(--accent); }
+    .step-menu {
+        position: fixed; top: 0; left: -320px; width: 300px; height: 100%;
+        background: var(--bg-alt); border-right: 1px solid var(--border);
+        z-index: 55; transition: left .3s ease; padding: 70px 0 20px;
+        overflow-y: auto;
+    }
+    .step-menu.open { left: 0; }
+    .step-menu h3 { padding: 0 20px; color: var(--text-dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
+    .step-menu ul { list-style: none; margin: 0; padding: 0; }
+    .step-menu li {
+        padding: 10px 20px; cursor: pointer; font-size: .88rem; color: var(--text-dim);
+        border-left: 3px solid transparent;
+    }
+    .step-menu li:hover { background: rgba(244,185,66,0.08); color: var(--text); }
+    .step-menu li.current { border-left-color: var(--accent); color: var(--accent); background: rgba(244,185,66,0.1); }
+    .deck { position: relative; width: 100%; height: 100vh; }
+    .slide {
+        position: absolute; inset: 0; display: none;
+        flex-direction: column; align-items: center; justify-content: center;
+        padding: 90px 8vw 110px;
+        opacity: 0; transform: translateY(12px);
+        transition: opacity .3s ease, transform .3s ease;
+    }
+    .slide.active { display: flex; opacity: 1; transform: translateY(0); }
+    .slide-inner { max-width: 920px; width: 100%; max-height: 100%; overflow-y: auto; padding-right: 6px; }
+    .step-chip {
+        display: inline-block; background: rgba(244,185,66,.12); color: var(--accent);
+        border: 1px solid rgba(244,185,66,.4); border-radius: 999px;
+        padding: 4px 14px; font-size: .78rem; font-weight: 600; letter-spacing: .05em;
+        text-transform: uppercase; margin-bottom: 14px;
+    }
+    .chip-danger { background: rgba(255,107,107,.12); color: var(--accent-2); border-color: rgba(255,107,107,.4); }
+    .chip-success { background: rgba(107,207,127,.12); color: var(--success); border-color: rgba(107,207,127,.4); }
+    h1 { font-size: 2.6rem; margin: 0 0 10px; }
+    h2 { font-size: 1.9rem; margin: 0 0 18px; line-height: 1.25; }
+    p, li { font-size: 1.05rem; line-height: 1.55; color: var(--text); }
+    .subtitle { color: var(--text-dim); font-size: 1.15rem; margin-bottom: 6px; }
+    .title-slide h1 { font-size: 3.2rem; }
+    .title-slide .emoji { font-size: 4rem; margin-bottom: 10px; }
+    .card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
+    .card {
+        background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+        padding: 16px 18px;
+    }
+    .card strong { color: var(--accent); display: block; margin-bottom: 4px; }
+    pre {
+        background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+        padding: 14px 16px; overflow-x: auto; margin: 14px 0 6px; position: relative;
+        font-size: .86rem;
+    }
+    pre code { font-family: "Cascadia Code", Consolas, "Courier New", monospace; }
+    .code-block { position: relative; }
+    .code-label {
+        position: absolute; top: -11px; left: 14px; background: var(--accent); color: #1a1a2e;
+        font-size: .68rem; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+        text-transform: uppercase; letter-spacing: .04em; z-index: 2;
+    }
+    .copy-btn {
+        position: absolute; top: 8px; right: 8px; background: var(--border); color: var(--text-dim);
+        border: none; border-radius: 6px; padding: 5px 10px; font-size: .72rem; cursor: pointer;
+        z-index: 2;
+    }
+    .copy-btn:hover { background: var(--accent); color: #1a1a2e; }
+    details {
+        background: rgba(244,185,66,.06); border: 1px solid rgba(244,185,66,.25);
+        border-radius: 10px; padding: 10px 16px; margin-top: 14px;
+    }
+    details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+    details p { margin: 10px 0 2px; color: var(--text-dim); font-size: .95rem; }
+    .diagram {
+        background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+        padding: 16px; font-family: Consolas, monospace; font-size: .85rem; white-space: pre;
+        color: var(--success); overflow-x: auto;
+    }
+    .checklist { list-style: none; padding: 0; margin-top: 16px; }
+    .checklist li { padding: 8px 0 8px 30px; position: relative; border-bottom: 1px dashed var(--border); }
+    .checklist li::before { content: "✓"; position: absolute; left: 0; color: var(--success); font-weight: 700; }
+    .controls {
+        position: fixed; bottom: 0; left: 0; width: 100%; z-index: 55;
+        display: flex; align-items: center; justify-content: center; gap: 16px;
+        padding: 16px; background: linear-gradient(0deg, var(--bg) 60%, transparent);
+    }
+    .controls button {
+        background: var(--card); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 10px 18px; cursor: pointer; font-size: .92rem;
+    }
+    .controls button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .controls button:disabled { opacity: .35; cursor: default; }
+    #counter { color: var(--text-dim); font-size: .9rem; min-width: 60px; text-align: center; }
+    .hint { color: var(--text-dim); font-size: .82rem; margin-top: 10px; }
+    kbd {
+        background: var(--border); border-radius: 4px; padding: 1px 6px; font-size: .8rem;
+        border-bottom: 2px solid #000;
+    }
+    a { color: var(--accent); }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<button class="menu-toggle" id="menuToggle">☰ Passos</button>
+
+<nav class="step-menu" id="stepMenu">
+    <h3>Índice do tutorial</h3>
+    <ul id="stepList"></ul>
+</nav>
+
+<div class="deck" id="deck">
+
+    <section class="slide active title-slide">
+        <div class="slide-inner" style="text-align:center;">
+            <div class="emoji">🐹🕵️</div>
+            <h1>Agência Internacional<br>de Hamsters Espiões</h1>
+            <p class="subtitle">Tutorial interativo — construindo a aplicação passo a passo</p>
+            <p class="hint">Node.js · Express · EJS · PostgreSQL · Docker</p>
+            <p class="hint">Use as setas <kbd>←</kbd> <kbd>→</kbd> do teclado, os botões abaixo, ou o menu "☰ Passos"</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Visão geral</span>
+            <h2>O que vamos construir</h2>
+            <p>Uma aplicação web completa para gerenciar agentes secretos (hamsters) e suas missões, do zero até persistência real em banco de dados.</p>
+            <div class="card-grid">
+                <div class="card"><strong>📋 Lista de agentes</strong>Página com todos os agentes cadastrados</div>
+                <div class="card"><strong>🔍 Detalhe do agente</strong>Página individual mostrando suas missões</div>
+                <div class="card"><strong>📝 Cadastro</strong>Rotas para criar agentes e missões</div>
+                <div class="card"><strong>🔌 API JSON</strong>Endpoint para consumir os dados via <code>/api/agentes</code></div>
+            </div>
+            <details>
+                <summary>💡 Por que começar com dados "fake" antes do banco?</summary>
+                <p>Separar "construir as rotas" de "conectar ao banco" reduz a quantidade de coisas novas por vez. Primeiro entendemos o fluxo Express + EJS, depois trocamos a fonte dos dados.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Pré-requisitos</span>
+            <h2>Antes de começar</h2>
+            <ul class="checklist">
+                <li>Node.js instalado (versão 18 ou superior)</li>
+                <li>Docker e Docker Compose instalados</li>
+                <li>Um editor de código (VS Code, por exemplo)</li>
+                <li>Noções básicas de JavaScript e HTTP (GET, POST)</li>
+                <li>Um cliente para testar rotas: curl, Postman ou Insomnia</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 1</span>
+            <h2>Criar o projeto</h2>
+            <p>Inicialize o projeto Node.js e instale o Express (framework web) e o EJS (motor de templates).</p>
+            <div class="code-block">
+                <span class="code-label">bash</span>
+                <pre><code class="language-bash">mkdir agencia-hamsters
+cd agencia-hamsters
+npm init -y
+npm install express ejs</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 2</span>
+            <h2>Servidor Express mínimo</h2>
+            <p>Crie <code>src/index.js</code> com o essencial: servir arquivos estáticos, usar EJS como view engine e escutar uma porta.</p>
+            <div class="code-block">
+                <span class="code-label">src/index.js</span>
+                <pre><code class="language-javascript">const express = require("express");
+
+const app = express();
+const PORT = 3000;
+
+app.use(express.json());
+app.use(express.static("public"));
+app.set("view engine", "ejs");
+
+app.listen(PORT, () =&gt; {
+    console.log(`Servidor iniciado em http://localhost:${PORT}`);
+});</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 3</span>
+            <h2>Dados "fake" em memória</h2>
+            <p>Antes de existir um banco, um array simula os dados. É temporário — vamos substituí-lo mais adiante.</p>
+            <div class="code-block">
+                <span class="code-label">src/index.js</span>
+                <pre><code class="language-javascript">const agentes = [
+    { id: 1, nome: "Fofucho", missao: "Roubar sementes" },
+    { id: 2, nome: "Bolinha", missao: "Espionar os gatos" }
+];</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <details>
+                <summary>💡 Qual a limitação disso?</summary>
+                <p>Ao reiniciar o servidor, os dados somem. Não há consultas, filtros ou relacionamentos reais — é só um placeholder para testar as rotas.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 4</span>
+            <h2>Rotas usando o array</h2>
+            <p>Cinco rotas: página inicial, listar agentes, ver um agente, cadastrar agente e uma versão em JSON.</p>
+            <div class="code-block">
+                <span class="code-label">src/index.js</span>
+                <pre><code class="language-javascript">app.get("/", (req, res) =&gt; {
+    res.render("index", { titulo: "🐹 Agência Internacional de Hamsters Espiões" });
+});
+
+app.get("/agentes", (req, res) =&gt; {
+    res.render("agentes", { agentes });
+});
+
+app.get("/agentes/:id", (req, res) =&gt; {
+    const id = Number(req.params.id);
+    const agente = agentes.find(a =&gt; a.id === id);
+    if (!agente) return res.status(404).send("Agente não encontrado.");
+    res.render("agente", { agente });
+});
+
+app.post("/agentes", (req, res) =&gt; {
+    const novo = { id: agentes.length + 1, nome: req.body.nome, missao: req.body.missao };
+    agentes.push(novo);
+    res.redirect("/agentes");
+});
+
+app.get("/api/agentes", (req, res) =&gt; {
+    res.json(agentes);
+});</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 5</span>
+            <h2>Views EJS</h2>
+            <p>Crie a pasta <code>views/</code> com <code>index.ejs</code>, <code>agentes.ejs</code> e <code>agente.ejs</code>.</p>
+            <div class="code-block">
+                <span class="code-label">views/agentes.ejs</span>
+                <pre><code class="language-xml">&lt;!DOCTYPE html&gt;
+&lt;html lang="pt-br"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Agentes&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;h1&gt;Lista de Agentes&lt;/h1&gt;
+    &lt;ul&gt;
+        &lt;% agentes.forEach(agente =&gt; { %&gt;
+            &lt;li&gt;
+                &lt;a href="/agentes/&lt;%= agente.id %&gt;"&gt;&lt;%= agente.nome %&gt;&lt;/a&gt;
+            &lt;/li&gt;
+        &lt;% }) %&gt;
+    &lt;/ul&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <div class="code-block">
+                <span class="code-label">views/agente.ejs</span>
+                <pre><code class="language-xml">&lt;h1&gt;&lt;%= agente.nome %&gt;&lt;/h1&gt;
+&lt;p&gt;&lt;strong&gt;Missão:&lt;/strong&gt; &lt;%= agente.missao %&gt;&lt;/p&gt;
+&lt;a href="/agentes"&gt;Voltar&lt;/a&gt;</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip chip-success">Passo 6</span>
+            <h2>Rodar e testar a v1</h2>
+            <div class="code-block">
+                <span class="code-label">bash</span>
+                <pre><code class="language-bash">node src/index.js</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <p>Abra <code>http://localhost:3000</code> no navegador. Teste também a versão JSON:</p>
+            <div class="code-block">
+                <span class="code-label">bash</span>
+                <pre><code class="language-bash">curl http://localhost:3000/api/agentes</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <p>Com isso funcionando, a base Express + EJS está pronta. Hora de pensar no banco de dados.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 7</span>
+            <h2>Modelando o banco relacional</h2>
+            <p>No array, <code>missao</code> é um texto único. Na vida real, um agente cumpre <strong>várias</strong> missões — um relacionamento <strong>1:N</strong>.</p>
+            <div class="diagram">+-------------+          +----------------------+
+|  agentes    |          |      missoes         |
++-------------+          +----------------------+
+| id (PK)     |1        N| id (PK)              |
+| nome        |----------| titulo               |
+| codinome    |          | status               |
++-------------+          | agente_id (FK)       |
+                          +----------------------+</div>
+            <p>Um agente pode ter várias missões; cada missão pertence a um único agente.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 8</span>
+            <h2>Escrever o schema.sql</h2>
+            <p>Define as duas tabelas e popula com dados iniciais.</p>
+            <div class="code-block">
+                <span class="code-label">src/data/schema.sql</span>
+                <pre><code class="language-sql">DROP TABLE IF EXISTS missoes;
+DROP TABLE IF EXISTS agentes;
+
+CREATE TABLE agentes (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    codinome VARCHAR(50)
+);
+
+CREATE TABLE missoes (
+    id SERIAL PRIMARY KEY,
+    titulo VARCHAR(200) NOT NULL,
+    status VARCHAR(20) DEFAULT 'em andamento',
+    agente_id INTEGER REFERENCES agentes(id)
+);
+
+INSERT INTO agentes (nome, codinome) VALUES
+    ('Fofucho', 'Agente F'),
+    ('Bolinha', 'Agente B');
+
+INSERT INTO missoes (titulo, status, agente_id) VALUES
+    ('Roubar sementes', 'em andamento', 1),
+    ('Espionar os gatos', 'em andamento', 2);</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 9</span>
+            <h2>Subir o PostgreSQL com Docker</h2>
+            <p>Sem instalar Postgres na máquina: um <code>docker-compose.yml</code> sobe o banco em um container.</p>
+            <div class="code-block">
+                <span class="code-label">docker-compose.yml</span>
+                <pre><code class="language-yaml">services:
+  postgres:
+    image: postgres:18
+    container_name: agencia_hamsters_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_hamster:/var/lib/postgresql
+      - ./src/data/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+volumes:
+  pgdata_hamster:</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <div class="code-block">
+                <span class="code-label">.env</span>
+                <pre><code class="language-bash">DB_USER=postgres
+DB_PASSWORD=senha
+DB_HOST=localhost
+DB_PORT=5433
+DB_NAME=agencia_hamsters</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <div class="code-block">
+                <span class="code-label">bash</span>
+                <pre><code class="language-bash">docker compose up -d</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <p class="hint">A porta é 5433 (não a 5432 padrão) para não conflitar com um Postgres local já existente. O <code>schema.sql</code> roda automaticamente na primeira subida do container.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 10</span>
+            <h2>Instalar o driver do PostgreSQL</h2>
+            <div class="code-block">
+                <span class="code-label">bash</span>
+                <pre><code class="language-bash">npm install pg dotenv</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <p><code>pg</code> (node-postgres) conecta o Node.js ao banco. <code>dotenv</code> carrega as variáveis do <code>.env</code> para <code>process.env</code>.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 11</span>
+            <h2>Criar o pool de conexão</h2>
+            <p>Um <code>Pool</code> reaproveita conexões — essencial para um servidor que recebe várias requisições ao mesmo tempo.</p>
+            <div class="code-block">
+                <span class="code-label">src/data/db.js</span>
+                <pre><code class="language-javascript">require("dotenv").config();
+const { Pool } = require("pg");
+
+const pool = new Pool({
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT,
+    database: process.env.DB_NAME,
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000
+});
+
+module.exports = pool;</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 12</span>
+            <h2>Testar a conexão (fail fast)</h2>
+            <p>Antes de aceitar requisições, confirme que o banco está acessível — melhor falhar cedo e com uma mensagem clara.</p>
+            <div class="code-block">
+                <span class="code-label">src/index.js</span>
+                <pre><code class="language-javascript">pool.query("SELECT NOW()")
+    .then(() =&gt; console.log("Conectado ao PostgreSQL"))
+    .catch((err) =&gt; {
+        console.error("Falha ao conectar ao PostgreSQL:", err.message);
+        process.exit(1);
+    });</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 13</span>
+            <h2>GET /agentes com SQL real</h2>
+            <p>O array sai, entra <code>pool.query</code>. A rota vira assíncrona.</p>
+            <div class="code-block">
+                <span class="code-label">src/index.js</span>
+                <pre><code class="language-javascript">app.get("/agentes", async (req, res) =&gt; {
+    try {
+        const result = await pool.query("SELECT * FROM agentes ORDER BY id");
+        res.render("agentes", { agentes: result.rows });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao buscar agentes.");
+    }
+});</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <p class="hint">A view <code>agentes.ejs</code> não muda — continua recebendo <code>agentes</code>.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 14</span>
+            <h2>Agente + suas missões</h2>
+            <p>Duas consultas: uma busca o agente, outra busca suas missões pela chave estrangeira.</p>
+            <div class="code-block">
+                <span class="code-label">src/index.js</span>
+                <pre><code class="language-javascript">app.get("/agentes/:id", async (req, res) =&gt; {
+    const id = Number(req.params.id);
+    try {
+        const agenteResult = await pool.query(
+            "SELECT * FROM agentes WHERE id = $1", [id]
+        );
+        if (agenteResult.rows.length === 0) {
+            return res.status(404).send("Agente não encontrado.");
+        }
+
+        const missoesResult = await pool.query(
+            "SELECT * FROM missoes WHERE agente_id = $1 ORDER BY id", [id]
+        );
+
+        res.render("agente", {
+            agente: agenteResult.rows[0],
+            missoes: missoesResult.rows
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao buscar agente.");
+    }
+});</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <details>
+                <summary>💡 Por que $1 em vez de concatenar o valor?</summary>
+                <p><code>$1</code> é um parâmetro preparado: o driver envia o SQL e o valor separadamente, então o valor nunca é interpretado como código. Isso previne SQL Injection.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Passo 15</span>
+            <h2>Cadastrar agente e missão</h2>
+            <div class="code-block">
+                <span class="code-label">src/index.js</span>
+                <pre><code class="language-javascript">app.post("/agentes", async (req, res) =&gt; {
+    const { nome, codinome } = req.body;
+    try {
+        await pool.query(
+            "INSERT INTO agentes (nome, codinome) VALUES ($1, $2)",
+            [nome, codinome]
+        );
+        res.redirect("/agentes");
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao cadastrar agente.");
+    }
+});
+
+app.post("/agentes/:id/missoes", async (req, res) =&gt; {
+    const agenteId = Number(req.params.id);
+    const { titulo, status } = req.body;
+    try {
+        const agenteResult = await pool.query("SELECT id FROM agentes WHERE id = $1", [agenteId]);
+        if (agenteResult.rows.length === 0) {
+            return res.status(404).send("Agente não encontrado.");
+        }
+        await pool.query(
+            "INSERT INTO missoes (titulo, status, agente_id) VALUES ($1, $2, $3)",
+            [titulo, status || "em andamento", agenteId]
+        );
+        res.redirect(`/agentes/${agenteId}`);
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao cadastrar missão.");
+    }
+});</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip chip-success">Passo 16</span>
+            <h2>Testar tudo</h2>
+            <div class="code-block">
+                <span class="code-label">bash</span>
+                <pre><code class="language-bash">curl -X POST http://localhost:3000/agentes \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"Piu","codinome":"Agente P"}'
+
+curl http://localhost:3000/api/agentes</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <p>Confira também pelo navegador: <code>/agentes</code> e <code>/agentes/1</code>.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip chip-danger">Desafio final</span>
+            <h2>Complete o CRUD</h2>
+            <p>O que existe até aqui cobre apenas <strong>Create</strong> e <strong>Read</strong>. Faltam <strong>Update</strong> e <strong>Delete</strong> para <code>agentes</code> e <code>missoes</code>.</p>
+            <ul class="checklist">
+                <li>PUT /missoes/:id — atualizar status de uma missão</li>
+                <li>DELETE /missoes/:id — remover uma missão</li>
+                <li>PUT /agentes/:id — atualizar nome/codinome</li>
+                <li>DELETE /agentes/:id — remover um agente (cuidado com a FK!)</li>
+            </ul>
+            <p class="hint">A lista completa de exercícios, com dicas, está em <code>exercicios-crud.md</code> no projeto.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner" style="text-align:center;">
+            <span class="step-chip chip-success">Conclusão</span>
+            <h2>Missão cumprida 🐹</h2>
+            <p>Você construiu uma aplicação Express + EJS, modelou um banco relacional, subiu PostgreSQL via Docker e conectou tudo com <code>pg</code>.</p>
+            <ul class="checklist" style="text-align:left; display:inline-block;">
+                <li>Rotas Express organizadas em src/index.js</li>
+                <li>Modelagem 1:N entre agentes e missões</li>
+                <li>PostgreSQL rodando em container Docker</li>
+                <li>Pool de conexões com parâmetros preparados</li>
+                <li>Create e Read completos — Update e Delete são o próximo passo</li>
+            </ul>
+        </div>
+    </section>
+
+</div>
+
+<div class="controls">
+    <button id="prevBtn">← Anterior</button>
+    <span id="counter">1 / 21</span>
+    <button id="nextBtn">Próximo →</button>
+</div>
+
+<script>
+    const slides = document.querySelectorAll('.slide');
+    const total = slides.length;
+    let current = 0;
+
+    const stepList = document.getElementById('stepList');
+    slides.forEach((slide, i) => {
+        const label = slide.querySelector('h1, h2')?.textContent.trim() || `Slide ${i + 1}`;
+        const li = document.createElement('li');
+        li.textContent = `${i + 1}. ${label}`;
+        li.addEventListener('click', () => { goTo(i); closeMenu(); });
+        stepList.appendChild(li);
+    });
+
+    function goTo(index) {
+        if (index < 0 || index >= total) return;
+        slides[current].classList.remove('active');
+        current = index;
+        slides[current].classList.add('active');
+        updateUI();
+    }
+    function next() { goTo(current + 1); }
+    function prev() { goTo(current - 1); }
+
+    function updateUI() {
+        document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+        document.getElementById('progressFill').style.width = `${((current + 1) / total) * 100}%`;
+        document.querySelectorAll('#stepList li').forEach((li, i) => {
+            li.classList.toggle('current', i === current);
+        });
+        document.getElementById('prevBtn').disabled = current === 0;
+        document.getElementById('nextBtn').disabled = current === total - 1;
+    }
+
+    document.getElementById('nextBtn').addEventListener('click', next);
+    document.getElementById('prevBtn').addEventListener('click', prev);
+
+    document.addEventListener('keydown', (e) => {
+        const menu = document.getElementById('stepMenu');
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+        else if (e.key === 'ArrowLeft') prev();
+        else if (e.key === 'Escape') menu.classList.remove('open');
+    });
+
+    function toggleMenu() { document.getElementById('stepMenu').classList.toggle('open'); }
+    document.getElementById('menuToggle').addEventListener('click', toggleMenu);
+    function closeMenu() { document.getElementById('stepMenu').classList.remove('open'); }
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const code = btn.parentElement.querySelector('code').innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                const original = btn.textContent;
+                btn.textContent = 'Copiado!';
+                setTimeout(() => btn.textContent = original, 1400);
+            });
+        });
+    });
+
+    if (window.hljs) hljs.highlightAll();
+    updateUI();
+</script>
+
+</body>
+</html>
