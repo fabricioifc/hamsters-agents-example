@@ -9,7 +9,19 @@
 
 <body>
 
-    <h1>Lista de Agentes</h1>
+    <% if (usuarioEmail) { %>
+        <p>Logado como <strong>
+                <%= usuarioEmail %>
+            </strong> —
+            <form action="/logout" method="POST" style="display:inline;">
+                <button type="submit">Sair</button>
+            </form>
+        </p>
+        <% } else { %>
+            <p><a href="/login">Entrar</a> para cadastrar agentes e missões</p>
+            <% } %>
+
+                <h1>Lista de Agentes</h1>
 
     <ul>
         <% agentes.forEach(agente=> { %>
@@ -24,20 +36,22 @@
 
     <hr>
 
-    <h2>Cadastrar Novo Agente</h2>
-    <form action="/agentes" method="POST">
-        <div>
-            <label for="nome">Nome *:</label>
-            <input type="text" id="nome" name="nome" required>
-        </div>
-        <br>
-        <div>
-            <label for="codinome">Codinome:</label>
-            <input type="text" id="codinome" name="codinome">
-        </div>
-        <br>
-        <button type="submit">Cadastrar Agente</button>
-    </form>
+    <% if (usuarioEmail) { %>
+        <h2>Cadastrar Novo Agente</h2>
+        <form action="/agentes" method="POST">
+            <div>
+                <label for="nome">Nome *:</label>
+                <input type="text" id="nome" name="nome" required>
+            </div>
+            <br>
+            <div>
+                <label for="codinome">Codinome:</label>
+                <input type="text" id="codinome" name="codinome">
+            </div>
+            <br>
+            <button type="submit">Cadastrar Agente</button>
+        </form>
+        <% } %>
 
     <br>
     <a href="/">Voltar ao início</a>

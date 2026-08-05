@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Login — Agência de Hamsters Espiões</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+    <h1>🐹 Login</h1>
+
+    <% if (typeof erro !=='undefined' && erro) { %>
+        <p style="color: red;">
+            <%= erro %>
+        </p>
+        <% } %>
+
+            <form action="/login" method="POST">
+                <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                <div style="margin-bottom: 1rem;">
+                    <label for="email">E-mail:</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label for="senha">Senha:</label>
+                    <input type="password" id="senha" name="senha" required>
+                </div>
+                <button type="submit">Entrar</button>
+            </form>
+
+            <hr>
+
+            <p>Ainda não tem um login? Cadastre-se abaixo (informe o ID de um agente existente).</p>
+
+            <form action="/usuarios" method="POST">
+                <div style="margin-bottom: 1rem;">
+                    <label for="novoEmail">E-mail:</label>
+                    <input type="email" id="novoEmail" name="email" required>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label for="novaSenha">Senha:</label>
+                    <input type="password" id="novaSenha" name="senha" required>
+                </div>
+                <button type="submit">Cadastrar</button>
+            </form>
+
+            <br>
+            <a href="/">Voltar ao início</a>
+
+</body>
+
+</html>

