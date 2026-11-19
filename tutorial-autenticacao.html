@@ -91,7 +91,7 @@
         background: var(--card); border: 1px solid var(--border); border-radius: 12px;
         padding: 16px 18px;
     }
-    .card strong { color: var(--accent); display: block; margin-bottom: 4px; }
+    .card > strong:first-child { color: var(--accent); display: block; margin-bottom: 4px; }
     pre {
         background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
         padding: 14px 16px; overflow-x: auto; margin: 14px 0 6px; position: relative;
@@ -121,6 +121,13 @@
         padding: 16px; font-family: Consolas, monospace; font-size: .85rem; white-space: pre;
         color: var(--success); overflow-x: auto;
     }
+    .table-wrap { overflow-x: auto; margin: 14px 0 6px; }
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: .88rem; background: var(--card); }
+    .cmp-table th, .cmp-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .cmp-table th { color: var(--text-dim); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; }
+    .cmp-table td.bad { color: var(--accent-2); font-weight: 600; }
+    .cmp-table td.warn { color: var(--accent); font-weight: 600; }
+    .cmp-table td.good { color: var(--success); font-weight: 600; }
     .checklist { list-style: none; padding: 0; margin-top: 16px; }
     .checklist li { padding: 8px 0 8px 30px; position: relative; border-bottom: 1px dashed var(--border); }
     .checklist li::before { content: "✓"; position: absolute; left: 0; color: var(--success); font-weight: 700; }
@@ -284,26 +291,134 @@ docker compose up -d</code></pre>
 
     <section class="slide">
         <div class="slide-inner">
-            <span class="step-chip">Conceito</span>
-            <h2>Hash de senha com bcrypt</h2>
-            <p>Um <strong>hash</strong> é uma função de mão única: de <code>123456</code> sai <code>$2a$12$kHmE…</code>, mas do hash não dá para voltar à senha. Se o banco vazar, as senhas continuam protegidas.</p>
-            <div class="diagram">bcrypt.hash("123456", 12) ──▶
-
-$2a$12$kHmEJdnoWcfzkKO8TBC2Euw1dX8iWzFznZ82NPXfWnP42hnIKf.3S
- │  │  │                     │
- │  │  │                     └─ hash da senha (31 caracteres)
- │  │  └─ salt aleatório (22 caracteres)
- │  └─ custo: 2¹² = 4096 rodadas
- └─ versão do algoritmo</div>
-            <p>Teste no terminal — rode duas vezes e compare:</p>
+            <span class="step-chip">Conceito · Hash 1/5</span>
+            <h2>O que é um hash?</h2>
+            <p>Uma <strong>função de hash</strong> transforma qualquer texto em uma "impressão digital" de tamanho fixo. Pense num moedor de carne: da carne sai o hambúrguer, mas do hambúrguer não dá para remontar o bife.</p>
+            <div class="card-grid">
+                <div class="card"><strong>🎯 Determinística</strong>A mesma entrada gera sempre a mesma saída.</div>
+                <div class="card"><strong>🚪 Mão única</strong>Do hash não existe fórmula para voltar à senha.</div>
+                <div class="card"><strong>🌪️ Efeito avalanche</strong>Mudar 1 caractere muda o hash inteiro.</div>
+                <div class="card"><strong>📏 Tamanho fixo</strong>"oi" ou um livro inteiro: o SHA-256 sempre dá 64 caracteres hexadecimais.</div>
+            </div>
+            <div class="diagram">sha256("123456") = 8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92
+sha256("123457") = 54b688a517f7654563a6c64d945a3670880a4c602ec67a065bbebbcd2b22edd5
+                          ↑ só o último dígito mudou, e o hash ficou irreconhecível</div>
+            <p>Experimente (o módulo <code>crypto</code> já vem com o Node):</p>
             <div class="code-block">
                 <span class="code-label">terminal</span>
-                <pre><code class="language-bash">node -e "require('bcrypt').hash('123456', 10).then(console.log)"</code></pre>
+                <pre><code class="language-bash">node -e "console.log(require('crypto').createHash('sha256').update('123456').digest('hex'))"</code></pre>
                 <button class="copy-btn">Copiar</button>
             </div>
             <details>
-                <summary>💡 Saíram hashes diferentes. Como o login funciona então?</summary>
-                <p>Cada hash tem um <em>salt</em> aleatório embutido. O <code>bcrypt.compare(senha, hash)</code> lê o salt de dentro do hash, refaz a conta e compara. Por isso não fazemos <code>WHERE senha_hash = ...</code> no SQL.</p>
+                <summary>💡 Hash é a mesma coisa que criptografia?</summary>
+                <p>Não. Criptografia é <strong>reversível</strong>: com a chave, você decifra. Se a chave vazar junto com o banco, todas as senhas vazam. Hash não tem chave nem volta. Para conferir a senha, o servidor calcula o hash do que o usuário digitou e compara com o hash guardado.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip chip-danger">Conceito · Hash 2/5</span>
+            <h2>Por que um hash qualquer não basta</h2>
+            <p>Imagine que o banco da agência vazou e as senhas estavam em MD5:</p>
+            <div class="diagram">email                     senha_md5
+comandante@agencia.com    e10adc3949ba59abbe56e057f20f883e
+fofucho@agencia.com       e10adc3949ba59abbe56e057f20f883e   ← mesmo hash!
+pipoca@agencia.com        5f4dcc3b5aa765d61d8327deb882cf99</div>
+            <div class="card-grid">
+                <div class="card"><strong>📖 Tabelas prontas</strong>Hashes de senhas comuns já foram calculados e publicados (<em>rainbow tables</em>). Pesquise <code>e10adc3949ba59abbe56e057f20f883e</code> no Google: a resposta "123456" aparece na hora.</div>
+                <div class="card"><strong>👯 Senhas iguais se denunciam</strong>Hashes iguais significam senhas iguais. Quebrou uma, quebrou todas as iguais a ela.</div>
+                <div class="card"><strong>⚡ Rápido demais</strong>MD5 e SHA-256 foram feitos para serem <em>rápidos</em> (verificar arquivos, downloads). Uma placa de vídeo testa <strong>bilhões</strong> de senhas por segundo.</div>
+                <div class="card"><strong>✅ O que precisamos</strong>Um hash com <strong>salt</strong> (contra tabelas e senhas repetidas) e <strong>lento de propósito</strong> (contra força bruta). É o bcrypt.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Conceito · Hash 3/5</span>
+            <h2>Anatomia de um hash bcrypt</h2>
+            <p>O bcrypt guarda <em>tudo</em> o que precisa numa única string de 60 caracteres. Por isso a coluna é <code>VARCHAR(60)</code>.</p>
+            <div class="diagram">$2a$12$kHmEJdnoWcfzkKO8TBC2Euw1dX8iWzFznZ82NPXfWnP42hnIKf.3S
+ │  │  │                     │
+ │  │  │                     └─ hash: resultado final (31 caracteres)
+ │  │  └─ salt: 16 bytes aleatórios (22 caracteres)
+ │  └─ custo: 12 → 2¹² = 4.096 rodadas
+ └─ versão do algoritmo</div>
+            <div class="card-grid">
+                <div class="card"><strong>🏷️ Versão (<code>2a</code>, <code>2b</code>, <code>2y</code>)</strong>Diz qual variante gerou o hash. As letras surgiram de correções de bugs em implementações antigas. O seed usa <code>$2a$</code>, o pacote do Node gera <code>$2b$</code>, e o <code>compare</code> aceita os dois.</div>
+                <div class="card"><strong>🐢 Custo</strong>Quantas vezes o algoritmo repete o trabalho: 2<sup>custo</sup> rodadas. Cada +1 <strong>dobra</strong> o tempo. Dá para aumentar com os anos, conforme os computadores ficam mais rápidos.</div>
+                <div class="card"><strong>🧂 Salt</strong>Valor aleatório misturado à senha antes do hash. Mesma senha + salts diferentes = hashes diferentes. Isso inutiliza as tabelas prontas. O salt <em>não é segredo</em>: fica gravado junto.</div>
+                <div class="card"><strong>🔒 Hash</strong>O resultado de passar senha + salt pelas 2<sup>custo</sup> rodadas. Só quem tem a senha certa reproduz exatamente esses 31 caracteres.</div>
+            </div>
+            <details>
+                <summary>💡 Como o compare funciona, se cada hash tem um salt diferente?</summary>
+                <p><code>bcrypt.compare(senhaDigitada, hashDoBanco)</code> lê a versão, o custo e o salt de dentro do próprio hash, refaz o cálculo com a senha digitada e compara os resultados. Por isso <strong>não</strong> dá para fazer <code>WHERE senha_hash = ...</code> no SQL: primeiro buscamos o usuário pelo e-mail e depois comparamos no Node.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Experimento · Hash 4/5</span>
+            <h2>Salt e custo na prática</h2>
+            <p><strong>1. Salt:</strong> gere o hash da mesma senha duas vezes e compare:</p>
+            <div class="code-block">
+                <span class="code-label">terminal</span>
+                <pre><code class="language-bash">node -e "const b=require('bcrypt'); b.hash('123456',10).then(console.log); b.hash('123456',10).then(console.log)"</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <p><strong>2. Custo:</strong> meça quanto tempo cada custo leva na sua máquina:</p>
+            <div class="code-block">
+                <span class="code-label">terminal</span>
+                <pre><code class="language-bash">node -e "(async()=>{const b=require('bcrypt');for(const c of [8,10,12,14]){const t=Date.now();await b.hash('123456',c);console.log('custo',c,Date.now()-t,'ms')}})()"</code></pre>
+                <button class="copy-btn">Copiar</button>
+            </div>
+            <div class="diagram">Exemplo num notebook comum:
+custo  8 →  12 ms
+custo 10 →  46 ms    (≈ 4× o custo 8: +2 no custo, 2 × 2)
+custo 12 → 191 ms
+custo 14 → 757 ms</div>
+            <details>
+                <summary>💡 Qual custo escolher?</summary>
+                <p>Um login esperando 50 a 250 ms passa despercebido pelo usuário, e ele faz isso uma vez. Já o atacante precisa pagar esse tempo em <em>cada uma</em> das bilhões de tentativas. Usamos <code>10</code> no cadastro para o tutorial rodar rápido; em produção, <code>12</code> é um bom ponto de partida. Teste no seu servidor e mire em ~250 ms.</p>
+            </details>
+            <details>
+                <summary>⚠️ Limite curioso do bcrypt</summary>
+                <p>O bcrypt usa só os primeiros <strong>72 bytes</strong> da senha. O que vier depois é ignorado. Para senhas de usuários comuns não faz diferença, mas é bom saber.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Conceito · Hash 5/5</span>
+            <h2>Comparando formas de guardar senhas</h2>
+            <p>Cenário: o banco vazou e o atacante usa <strong>uma placa de vídeo de jogos</strong> para testar todas as senhas de 8 caracteres com letras minúsculas e números (36⁸ ≈ 2,8 trilhões de combinações).</p>
+            <div class="table-wrap">
+            <table class="cmp-table">
+                <thead>
+                    <tr><th>Como a senha é guardada</th><th>Salt</th><th>Custo ajustável</th><th>Tentativas por segundo</th><th>Tempo para testar tudo</th><th>Veredito</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Texto puro</td><td>—</td><td>—</td><td>—</td><td>0 s (é só ler)</td><td class="bad">Nunca</td></tr>
+                    <tr><td>MD5</td><td>não</td><td>não</td><td>~160 bilhões</td><td>~18 segundos</td><td class="bad">Quebrado</td></tr>
+                    <tr><td>SHA-256</td><td>não</td><td>não</td><td>~20 bilhões</td><td>~2 minutos</td><td class="bad">Rápido demais</td></tr>
+                    <tr><td>SHA-256 + salt</td><td>sim</td><td>não</td><td>~20 bilhões</td><td>~2 minutos <em>por usuário</em></td><td class="warn">Insuficiente</td></tr>
+                    <tr><td>PBKDF2 (600 mil iterações)</td><td>sim</td><td>sim</td><td>~15 mil</td><td>~6 anos</td><td class="good">Aceitável</td></tr>
+                    <tr><td><strong>bcrypt (custo 12)</strong></td><td>sim</td><td>sim</td><td>~1,4 mil</td><td>~60 anos</td><td class="good">Bom ✔ (este tutorial)</td></tr>
+                    <tr><td>Argon2id</td><td>sim</td><td>sim (tempo + memória)</td><td>bem menos, e cada tentativa exige muita RAM</td><td>ainda mais</td><td class="good">Recomendação atual (OWASP)</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p class="hint">Ordens de grandeza aproximadas para uma GPU topo de linha (RTX 4090) com o programa hashcat. Os números exatos variam; o que importa é a diferença de <strong>milhões de vezes</strong> entre um hash rápido e um lento.</p>
+            <details>
+                <summary>💡 SHA-256 não é "mais seguro" que MD5?</summary>
+                <p>Para verificar arquivos e assinaturas, sim: MD5 tem colisões conhecidas e o SHA-256 não. Mas para senhas o problema dos dois é o mesmo: a <em>velocidade</em>. O que é qualidade para checar um download vira defeito para guardar senhas.</p>
+            </details>
+            <details>
+                <summary>💡 Por que o tutorial usa bcrypt e não Argon2id?</summary>
+                <p>O bcrypt é usado há mais de 25 anos, está em praticamente toda linguagem e continua seguro com um custo adequado. O Argon2id é mais moderno: além de lento, exige memória, o que atrapalha GPUs. Se quiser trocar, o pacote <code>argon2</code> tem a mesma ideia: <code>argon2.hash(senha)</code> e <code>argon2.verify(hash, senha)</code>.</p>
             </details>
         </div>
     </section>
