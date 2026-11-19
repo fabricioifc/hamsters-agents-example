@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Material de Estudos: Back-end</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/xml.min.js"></script>
+<style>
+    :root {
+        --bg: #f7f5ef;
+        --bg-alt: #ffffff;
+        --card: #ffffff;
+        --accent: #a85f00;
+        --accent-2: #c0392b;
+        --text: #1f2333;
+        --text-dim: #5b6075;
+        --code-bg: #fafafa;
+        --border: #dde0ea;
+        --success: #1e7d3a;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0; padding: 0; height: 100%;
+        background: radial-gradient(circle at 20% -10%, #fff1d1 0%, var(--bg) 55%);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+    }
+    .progress-bar {
+        position: fixed; top: 0; left: 0; width: 100%; height: 5px;
+        background: var(--border); z-index: 50;
+    }
+    .progress-fill {
+        height: 100%; width: 4.7%;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        transition: width .35s ease;
+    }
+    .menu-toggle {
+        position: fixed; top: 16px; left: 16px; z-index: 60;
+        background: var(--card); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: .9rem;
+    }
+    .menu-toggle:hover { border-color: var(--accent); }
+    .step-menu {
+        position: fixed; top: 0; left: -320px; width: 300px; height: 100%;
+        background: var(--bg-alt); border-right: 1px solid var(--border);
+        z-index: 55; transition: left .3s ease; padding: 70px 0 20px;
+        overflow-y: auto;
+    }
+    .step-menu.open { left: 0; }
+    .step-menu h3 { padding: 0 20px; color: var(--text-dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
+    .step-menu ul { list-style: none; margin: 0; padding: 0; }
+    .step-menu li {
+        padding: 10px 20px; cursor: pointer; font-size: .88rem; color: var(--text-dim);
+        border-left: 3px solid transparent;
+    }
+    .step-menu li:hover { background: rgba(168,95,0,0.08); color: var(--text); }
+    .step-menu li.current { border-left-color: var(--accent); color: var(--accent); background: rgba(168,95,0,0.1); }
+    .deck { position: relative; width: 100%; height: 100vh; }
+    .slide {
+        position: absolute; inset: 0; display: none;
+        flex-direction: column; align-items: center; justify-content: center;
+        padding: 90px 8vw 110px;
+        opacity: 0; transform: translateY(12px);
+        transition: opacity .3s ease, transform .3s ease;
+    }
+    .slide.active { display: flex; opacity: 1; transform: translateY(0); }
+    .slide-inner { max-width: 920px; width: 100%; max-height: 100%; overflow-y: auto; padding-right: 6px; }
+    .step-chip {
+        display: inline-block; background: rgba(168,95,0,.12); color: var(--accent);
+        border: 1px solid rgba(168,95,0,.4); border-radius: 999px;
+        padding: 4px 14px; font-size: .78rem; font-weight: 600; letter-spacing: .05em;
+        text-transform: uppercase; margin-bottom: 14px;
+    }
+    .chip-danger { background: rgba(192,57,43,.12); color: var(--accent-2); border-color: rgba(192,57,43,.4); }
+    .chip-success { background: rgba(30,125,58,.12); color: var(--success); border-color: rgba(30,125,58,.4); }
+    h1 { font-size: 2.6rem; margin: 0 0 10px; }
+    h2 { font-size: 1.9rem; margin: 0 0 18px; line-height: 1.25; }
+    p, li { font-size: 1.05rem; line-height: 1.55; color: var(--text); }
+    .subtitle { color: var(--text-dim); font-size: 1.15rem; margin-bottom: 6px; }
+    .title-slide h1 { font-size: 3.2rem; }
+    .title-slide .emoji { font-size: 4rem; margin-bottom: 10px; }
+    .card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
+    .card {
+        background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+        padding: 16px 18px;
+    }
+    .card > strong:first-child { color: var(--accent); display: block; margin-bottom: 4px; }
+    pre {
+        background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+        padding: 14px 16px; overflow-x: auto; margin: 14px 0 6px; position: relative;
+        font-size: .86rem;
+    }
+    pre code { font-family: "Cascadia Code", Consolas, "Courier New", monospace; }
+    .code-block { position: relative; }
+    .code-label {
+        position: absolute; top: -11px; left: 14px; background: var(--accent); color: #ffffff;
+        font-size: .68rem; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+        text-transform: uppercase; letter-spacing: .04em; z-index: 2;
+    }
+    .copy-btn {
+        position: absolute; top: 8px; right: 8px; background: var(--border); color: var(--text-dim);
+        border: none; border-radius: 6px; padding: 5px 10px; font-size: .72rem; cursor: pointer;
+        z-index: 2;
+    }
+    .copy-btn:hover { background: var(--accent); color: #ffffff; }
+    details {
+        background: rgba(168,95,0,.06); border: 1px solid rgba(168,95,0,.25);
+        border-radius: 10px; padding: 10px 16px; margin-top: 14px;
+    }
+    details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+    details p { margin: 10px 0 2px; color: var(--text-dim); font-size: .95rem; }
+    .diagram {
+        background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+        padding: 16px; font-family: Consolas, monospace; font-size: .85rem; white-space: pre;
+        color: var(--success); overflow-x: auto;
+    }
+    .table-wrap { overflow-x: auto; margin: 14px 0 6px; }
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: .88rem; background: var(--card); }
+    .cmp-table th, .cmp-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .cmp-table th { color: var(--text-dim); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; }
+    .cmp-table td.bad { color: var(--accent-2); font-weight: 600; }
+    .cmp-table td.warn { color: var(--accent); font-weight: 600; }
+    .cmp-table td.good { color: var(--success); font-weight: 600; }
+    .journey { width: 100%; height: auto; margin: 10px 0 4px; display: block; }
+    .url-sample { font-family: "Cascadia Code", Consolas, monospace; font-size: 1.15rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; overflow-x: auto; }
+    .url-sample span, .cmp-table td span[class^="u"] { padding: 2px 3px; border-radius: 4px; font-weight: 600; }
+    .u1 { background: #fbebeb; } .u2 { background: #e7f1fb; } .u3 { background: #f9eeda; } .u4 { background: #e5f4e4; } .u5 { background: #efedff; } .u6 { background: #f0efec; }
+    .checklist { list-style: none; padding: 0; margin-top: 16px; }
+    .checklist li { padding: 8px 0 8px 30px; position: relative; border-bottom: 1px dashed var(--border); }
+    .checklist li::before { content: "✓"; position: absolute; left: 0; color: var(--success); font-weight: 700; }
+    .controls {
+        position: fixed; bottom: 0; left: 0; width: 100%; z-index: 55;
+        display: flex; align-items: center; justify-content: center; gap: 16px;
+        padding: 16px; background: linear-gradient(0deg, var(--bg) 60%, transparent);
+    }
+    .controls button {
+        background: var(--card); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 10px 18px; cursor: pointer; font-size: .92rem;
+    }
+    .controls button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .controls button:disabled { opacity: .35; cursor: default; }
+    #counter { color: var(--text-dim); font-size: .9rem; min-width: 60px; text-align: center; }
+    .hint { color: var(--text-dim); font-size: .82rem; margin-top: 10px; }
+    kbd {
+        background: var(--border); border-radius: 4px; padding: 1px 6px; font-size: .8rem;
+        border-bottom: 2px solid #b8bccb;
+    }
+    a { color: var(--accent); }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<button class="menu-toggle" id="menuToggle">☰ Passos</button>
+
+<nav class="step-menu" id="stepMenu">
+    <h3>Índice do material</h3>
+    <ul id="stepList"></ul>
+</nav>
+
+<div class="deck" id="deck">
+
+    <section class="slide active title-slide">
+        <div class="slide-inner" style="text-align:center;">
+            <div class="emoji">🐹📚</div>
+            <h1>Material de Estudos</h1>
+            <p class="subtitle">Desenvolvimento Web Back-end: JavaScript, Node.js, HTTP, DNS, TLS, REST, CORS, sessão e bcrypt</p>
+            <p>Os conceitos vistos em sala, usando como exemplo a Agência Internacional de Hamsters Espiões. O foco são as ideias, não a sintaxe.</p>
+            <p class="hint">Use <kbd>←</kbd> <kbd>→</kbd> ou os botões abaixo para navegar · <kbd>☰ Passos</kbd> abre o índice</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">Visão geral</span>
+            <h2>A jornada de uma requisição</h2>
+            <p>Todos os assuntos deste material aparecem quando um agente abre <code>https://agencia.com/agentes</code>. Setas tracejadas são respostas.</p>
+            <svg class="journey" viewBox="0 0 760 470" role="img" aria-label="Jornada de uma requisição: navegador, DNS, Express e PostgreSQL" font-size="13" font-family="Segoe UI, system-ui, sans-serif">
+                <defs><marker id="req-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--text-dim)"/></marker></defs>
+                <g stroke="var(--border)" stroke-width="1.25" stroke-dasharray="3 4">
+                    <line x1="95" x2="95" y1="54" y2="454"/><line x1="265" x2="265" y1="54" y2="454"/><line x1="465" x2="465" y1="54" y2="454"/><line x1="650" x2="650" y1="54" y2="454"/>
+                </g>
+                <g font-weight="600" text-anchor="middle" fill="var(--text)">
+                    <rect x="20" y="10" width="150" height="44" rx="8" fill="var(--card)" stroke="var(--text-dim)"/><text x="95" y="37">Navegador</text>
+                    <rect x="190" y="10" width="150" height="44" rx="8" fill="var(--card)" stroke="var(--text-dim)"/><text x="265" y="37">Servidor DNS</text>
+                    <rect x="390" y="10" width="150" height="44" rx="8" fill="rgba(168,95,0,.10)" stroke="var(--accent)" stroke-width="2"/><text x="465" y="37">Express (Node.js)</text>
+                    <rect x="575" y="10" width="150" height="44" rx="8" fill="var(--card)" stroke="var(--text-dim)"/><text x="650" y="37">PostgreSQL</text>
+                </g>
+                <g fill="none" stroke="var(--text-dim)" stroke-width="1.25">
+                    <path d="M95 98H265" marker-end="url(#req-arrow)"/>
+                    <path d="M265 142H95" stroke-dasharray="5 4" marker-end="url(#req-arrow)"/>
+                    <path d="M95 188H465" marker-end="url(#req-arrow)"/>
+                    <path d="M95 232H465" marker-end="url(#req-arrow)"/>
+                    <path d="M465 344H650" marker-end="url(#req-arrow)"/>
+                    <path d="M650 386H465" stroke-dasharray="5 4" marker-end="url(#req-arrow)"/>
+                    <path d="M465 430H95" stroke-dasharray="5 4" marker-end="url(#req-arrow)"/>
+                </g>
+                <rect x="330" y="258" width="270" height="48" rx="8" fill="var(--code-bg)" stroke="var(--text-dim)" stroke-width="1.25"/>
+                <g font-size="12" text-anchor="middle" fill="var(--text)">
+                    <text x="180" y="90">1. IP de agencia.com?</text>
+                    <text x="180" y="134" fill="var(--text-dim)">2. 203.0.113.10</text>
+                    <text x="280" y="180">3. Conexão TCP na porta 443 + handshake TLS</text>
+                    <text x="280" y="224">4. GET /agentes com o cookie de sessão (cifrado)</text>
+                    <text x="465" y="278">5. Middlewares: sessão e requireLogin,</text>
+                    <text x="465" y="294">depois a rota GET /agentes</text>
+                    <text x="557" y="336">6. SELECT via pool</text>
+                    <text x="557" y="378" fill="var(--text-dim)">7. linhas da tabela</text>
+                    <text x="280" y="422">8. 200 OK + HTML montado com EJS</text>
+                </g>
+            </svg>
+            <div class="card-grid">
+                <div class="card"><strong>Etapas 1–2 · DNS</strong>O nome vira endereço IP.</div>
+                <div class="card"><strong>Etapa 3 · TLS</strong>Conexão segura antes de qualquer dado.</div>
+                <div class="card"><strong>Etapas 4 e 8 · HTTP</strong>Requisição e resposta.</div>
+                <div class="card"><strong>Etapas 5–7 · Express e banco</strong>Middlewares, sessão, rota e PostgreSQL.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">1 · JavaScript</span>
+            <h2>Características do JavaScript</h2>
+            <p>JavaScript é a linguagem da web: nasceu para rodar no navegador (front-end) e, com o Node.js, passou a rodar também no servidor (back-end). Na agência, a mesma linguagem escreve o servidor e poderia escrever a interface.</p>
+            <div class="card-grid">
+                <div class="card"><strong>Tipagem dinâmica</strong>O tipo pertence ao valor, não à variável. Uma variável pode guardar um número e depois um texto.</div>
+                <div class="card"><strong>Fracamente tipada</strong>Faz conversões automáticas (<code>"5" + 1</code> vira <code>"51"</code>). Por isso usamos <code>===</code>, que compara valor <em>e</em> tipo.</div>
+                <div class="card"><strong>Single-thread</strong>Executa uma instrução de cada vez, numa única linha de execução.</div>
+                <div class="card"><strong>Assíncrona e orientada a eventos</strong>Em vez de esperar parada por algo demorado (rede, banco, arquivo), registra o que fazer quando o resultado chegar e segue atendendo outras coisas.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">1 · JavaScript</span>
+            <h2>Variáveis e tipos de dados</h2>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th>Palavra</th><th>Pode reatribuir?</th><th>Quando usar</th></tr></thead>
+                <tbody>
+                    <tr><td><code>const</code></td><td>Não</td><td>Padrão. Atenção: um objeto em <code>const</code> ainda pode ter suas propriedades alteradas; só não pode ser trocado por outro.</td></tr>
+                    <tr><td><code>let</code></td><td>Sim</td><td>Quando o valor muda (contadores, acumuladores).</td></tr>
+                    <tr><td><code>var</code></td><td>Sim</td><td>Forma antiga, com regras de escopo confusas. Evite.</td></tr>
+                </tbody>
+            </table></div>
+            <div class="card-grid">
+                <div class="card"><strong>Primitivos</strong><code>string</code> (texto), <code>number</code> (inteiros e decimais são o mesmo tipo), <code>boolean</code>, <code>undefined</code> (sem valor atribuído), <code>null</code> (ausência intencional de valor), <code>bigint</code> e <code>symbol</code>.</div>
+                <div class="card"><strong>Objetos</strong>Todo o resto: objetos <code>{ nome: "Fofucho" }</code>, arrays <code>[1, 2, 3]</code>, funções, datas.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">1 · JavaScript</span>
+            <h2>Assincronia: Promises e async/await</h2>
+            <p>Uma operação demorada devolve uma <strong>Promise</strong>: uma promessa de resultado futuro, que pode ser cumprida ou rejeitada (erro).</p>
+            <ul>
+                <li>O <code>await</code>, usado dentro de uma função <code>async</code>, pausa <strong>apenas aquela função</strong> até a Promise terminar. O resto do programa continua rodando.</li>
+                <li>Erros de operações com <code>await</code> são tratados com <code>try/catch</code>, como nas rotas da agência.</li>
+            </ul>
+            <div class="diagram">rota GET /agentes
+   │  await pool.query(...)   ──▶ pausa só esta função
+   │                              (o servidor segue atendendo outras requisições)
+   │  ◀── resultado chegou
+   └─ res.render("agentes", ...)</div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">2 · Node.js</span>
+            <h2>Node.js e o event loop</h2>
+            <p>Node.js é um <strong>ambiente de execução</strong> que roda JavaScript fora do navegador. Usa o motor V8 (o mesmo do Chrome) e acrescenta o que o navegador não dá: acesso a arquivos, rede, processos e bancos de dados.</p>
+            <p>O JavaScript do Node roda em uma única thread. Ainda assim, atende milhares de usuários, porque quase todo o tempo de uma requisição é <strong>espera</strong> pelo banco, pela rede ou pelo disco (I/O).</p>
+            <ol>
+                <li>Uma requisição pede a lista de agentes e o código dispara a consulta ao PostgreSQL.</li>
+                <li>O Node <strong>não fica parado</strong> esperando: entrega a espera ao sistema operacional e volta a atender outras requisições.</li>
+                <li>Quando o banco responde, a continuação daquela requisição entra numa <strong>fila de eventos</strong>.</li>
+                <li>O <strong>event loop</strong> é o laço que pega o próximo item da fila e executa, sempre que a thread está livre.</li>
+            </ol>
+            <details>
+                <summary>💡 Analogia do garçom</summary>
+                <p>O garçom (a thread) anota o pedido de uma mesa e leva à cozinha (o banco). Ele não fica parado na porta da cozinha: atende outras mesas e volta quando o prato fica pronto.</p>
+            </details>
+            <details>
+                <summary>⚠️ O que bloqueia o Node?</summary>
+                <p><strong>Cálculo pesado</strong> na própria thread (um laço enorme, por exemplo). Enquanto ele roda, nenhuma outra requisição é atendida. Esperar o banco com <code>await</code> não bloqueia.</p>
+            </details>
+            <p class="hint"><strong>npm</strong> é o gerenciador de pacotes do Node. O <code>package.json</code> lista as dependências (express, pg, express-session, bcrypt) e os scripts (<code>npm run dev</code>).</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">3 · Back-end com Express</span>
+            <h2>Front-end x back-end</h2>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th></th><th>Front-end</th><th>Back-end</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Onde roda</strong></td><td>No navegador do usuário</td><td>No servidor</td></tr>
+                    <tr><td><strong>O que faz</strong></td><td>Mostra a interface e coleta ações (cliques, formulários)</td><td>Aplica regras, valida dados, autentica, acessa o banco</td></tr>
+                    <tr><td><strong>Na agência</strong></td><td>Páginas HTML/CSS, formulários de cadastro, botão Sair</td><td>Servidor Node + Express, rotas, sessão, PostgreSQL</td></tr>
+                    <tr><td><strong>Confiança</strong></td><td>Nenhuma: o usuário pode alterar tudo pelo DevTools</td><td>É onde ficam as regras de verdade e os segredos (.env)</td></tr>
+                </tbody>
+            </table></div>
+            <details open>
+                <summary>🚨 Regra de ouro: nunca confie no front-end</summary>
+                <p>Esconder um botão é usabilidade; proteger a rota no servidor é segurança.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">3 · Back-end com Express</span>
+            <h2>Express, rotas e middlewares</h2>
+            <p>O Node já sabe criar servidores HTTP, mas é trabalhoso: seria preciso ler a URL e o método à mão, juntar o corpo da requisição e montar cada resposta. O <strong>Express</strong> é um framework que organiza isso em rotas e middlewares, lê formulários e JSON, serve arquivos estáticos e renderiza views (EJS).</p>
+            <div class="card-grid">
+                <div class="card"><strong>Rota</strong>Liga um <em>método HTTP + caminho</em> a uma função que responde. Recebe <code>req</code> (parâmetros, corpo, sessão) e <code>res</code> (render, redirect, json, status). Ex.: <code>GET /agentes/:id</code>, onde <code>:id</code> é um parâmetro de rota.</div>
+                <div class="card"><strong>Middleware</strong>Função que roda <em>antes</em> da rota, numa esteira. Pode modificar a requisição, encerrar a resposta ou chamar <code>next()</code> para passar adiante. A ordem de registro importa.</div>
+            </div>
+            <div class="diagram">requisição ──▶ urlencoded ──▶ session ──▶ requireLogin ──▶ rota
+               (req.body)     (req.session)   │
+                                              └─ sem login? ──▶ 401 (para aqui)</div>
+            <p class="hint">Formulários HTML só enviam GET e POST; por isso a agência usa o method-override (<code>?_method=PUT</code>).</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">3 · Back-end com Express</span>
+            <h2>Conexão com o banco de dados</h2>
+            <div class="card-grid">
+                <div class="card"><strong>🔌 Driver pg</strong>Conecta o Node ao PostgreSQL, que roda num container Docker.</div>
+                <div class="card"><strong>🏊 Pool de conexões</strong>Um conjunto de conexões abertas e reaproveitadas, em vez de abrir uma nova a cada requisição.</div>
+                <div class="card"><strong>🔐 Credenciais no .env</strong>Usuário, senha e porta ficam fora do código e fora do Git.</div>
+                <div class="card"><strong>🛡️ Consultas parametrizadas</strong><code>$1</code>, <code>$2</code> enviam os valores separados do SQL, impedindo SQL injection.</div>
+            </div>
+            <p>Consultas são assíncronas: usamos <code>await</code> e tratamos erros com <code>try/catch</code>.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">4 · HTTP</span>
+            <h2>Requisição, resposta e métodos</h2>
+            <p>HTTP (<em>HyperText Transfer Protocol</em>) é o protocolo de comunicação da web, no modelo <strong>requisição e resposta</strong>: o cliente pede, o servidor responde. É um protocolo de texto e <strong>stateless</strong>: cada requisição é independente e o servidor não lembra das anteriores.</p>
+            <div class="card-grid">
+                <div class="card"><strong>Requisição</strong>Método + caminho, cabeçalhos (Host, Cookie, Content-Type…) e, às vezes, um corpo (dados de um formulário).</div>
+                <div class="card"><strong>Resposta</strong>Código de status, cabeçalhos (Content-Type, Set-Cookie, Location…) e um corpo (HTML, JSON, imagem).</div>
+            </div>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th>Método</th><th>Intenção</th><th>Altera dados?</th><th>Exemplo na agência</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>GET</strong></td><td>Obter um recurso</td><td>Não</td><td>Ver a lista de agentes</td></tr>
+                    <tr><td><strong>POST</strong></td><td>Enviar dados / criar</td><td>Sim</td><td>Cadastrar agente, fazer login</td></tr>
+                    <tr><td><strong>PUT</strong></td><td>Atualizar (substituir) um recurso</td><td>Sim</td><td>Marcar missão como concluída</td></tr>
+                    <tr><td><strong>DELETE</strong></td><td>Excluir um recurso</td><td>Sim</td><td>Excluir missão</td></tr>
+                </tbody>
+            </table></div>
+            <p class="hint">GET deve ser "seguro": nunca use GET para alterar dados. Um simples link ou imagem em outro site dispararia a ação.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">4 · HTTP</span>
+            <h2>Códigos de status</h2>
+            <p>Três dígitos que resumem o resultado. O primeiro dá a família: <strong>1xx</strong> informativo, <strong>2xx</strong> sucesso, <strong>3xx</strong> redirecionamento, <strong>4xx</strong> erro do cliente, <strong>5xx</strong> erro do servidor.</p>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th>Código</th><th>Significado</th><th>Quando aparece na agência</th></tr></thead>
+                <tbody>
+                    <tr><td class="good">200 OK</td><td>Deu certo</td><td>Página de agentes carregada</td></tr>
+                    <tr><td class="good">201 Created</td><td>Recurso criado</td><td>Comum em APIs após um POST</td></tr>
+                    <tr><td class="warn">301 Moved Permanently</td><td>Endereço mudou de vez</td><td>Um site que migrou de domínio</td></tr>
+                    <tr><td class="warn">302 Found</td><td>Redirecionamento temporário</td><td>Após cadastrar, ir para /agentes</td></tr>
+                    <tr><td class="bad">400 Bad Request</td><td>Dados inválidos</td><td>Agente sem nome</td></tr>
+                    <tr><td class="bad">401 Unauthorized</td><td>Não autenticado</td><td>Cadastrar sem estar logado</td></tr>
+                    <tr><td class="bad">403 Forbidden</td><td>Autenticado, mas sem permissão</td><td>Token CSRF inválido</td></tr>
+                    <tr><td class="bad">404 Not Found</td><td>Recurso não existe</td><td>/agentes/999</td></tr>
+                    <tr><td class="bad">500 Internal Server Error</td><td>Falha no servidor</td><td>Banco fora do ar</td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">4 · HTTP</span>
+            <h2>Estrutura de uma URL</h2>
+            <p class="url-sample"><span class="u1">https</span>://<span class="u2">agencia.com</span>:<span class="u3">8443</span><span class="u4">/agentes/2</span><span class="u5">?aba=missoes</span><span class="u6">#topo</span></p>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th>Parte</th><th>No exemplo</th><th>Para que serve</th></tr></thead>
+                <tbody>
+                    <tr><td>Protocolo (esquema)</td><td><span class="u1">https</span></td><td>Como conversar com o servidor</td></tr>
+                    <tr><td>Domínio (host)</td><td><span class="u2">agencia.com</span></td><td>Qual servidor; o DNS o traduz em IP</td></tr>
+                    <tr><td>Porta</td><td><span class="u3">8443</span></td><td>Qual programa no servidor; se omitida, 80 (http) ou 443 (https)</td></tr>
+                    <tr><td>Caminho</td><td><span class="u4">/agentes/2</span></td><td>Qual recurso</td></tr>
+                    <tr><td>Query string</td><td><span class="u5">?aba=missoes</span></td><td>Parâmetros extras, pares chave=valor separados por &amp;</td></tr>
+                    <tr><td>Fragmento</td><td><span class="u6">#topo</span></td><td>Posição na página; não é enviado ao servidor</td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">4 · HTTP</span>
+            <h2>Portas</h2>
+            <p>O endereço IP leva até o computador; a <strong>porta</strong> (número de 0 a 65535) diz qual programa dentro dele deve receber a conexão. Um mesmo servidor pode rodar vários serviços, cada um na sua porta.</p>
+            <div class="card-grid">
+                <div class="card"><strong>80</strong>HTTP</div>
+                <div class="card"><strong>443</strong>HTTPS</div>
+                <div class="card"><strong>5432</strong>PostgreSQL</div>
+                <div class="card"><strong>3000</strong>Porta que usamos para o Express em desenvolvimento</div>
+            </div>
+            <details>
+                <summary>💡 E a porta 5433 do projeto?</summary>
+                <p>Na agência, o Docker liga a porta 5433 do seu computador à 5432 do container do banco.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">5 · DNS</span>
+            <h2>DNS: de nome para endereço IP</h2>
+            <p>Computadores se encontram por <strong>endereço IP</strong> (ex.: 203.0.113.10); pessoas preferem <strong>nomes</strong> (agencia.com). O DNS é a "agenda de contatos" da internet. Ele é distribuído: nenhum servidor sozinho conhece todos os nomes.</p>
+            <ol>
+                <li>O navegador e o sistema operacional olham primeiro o próprio <strong>cache</strong>. Se já sabem a resposta, param aqui.</li>
+                <li>Se não, perguntam a um <strong>resolvedor recursivo</strong> (do provedor de internet, ou públicos como 8.8.8.8 e 1.1.1.1).</li>
+                <li>O resolvedor pergunta a um <strong>servidor raiz</strong>, que indica quem cuida de <code>.com</code>.</li>
+                <li>O <strong>servidor TLD</strong> de <code>.com</code> indica o <strong>servidor autoritativo</strong> de agencia.com.</li>
+                <li>O autoritativo responde com o IP. O resolvedor devolve ao navegador e guarda em cache pelo tempo definido (TTL).</li>
+            </ol>
+            <p><strong>Registros comuns:</strong> A (nome → IPv4), AAAA (nome → IPv6), CNAME (apelido para outro nome), MX (servidor de e-mail).</p>
+            <details>
+                <summary>⚠️ O que o DNS não faz</summary>
+                <p>O DNS só resolve o <strong>nome</strong>. Porta, caminho e query string não participam, e ele não criptografa o tráfego da página (isso é papel do TLS). Em desenvolvimento, <code>localhost</code> já é resolvido localmente para 127.0.0.1, o próprio computador.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">6 · HTTPS e SSL/TLS</span>
+            <h2>HTTP x HTTPS</h2>
+            <p>No HTTP, tudo viaja em <strong>texto puro</strong>: quem estiver no caminho (o Wi-Fi da cafeteria, um roteador comprometido) lê senhas e cookies e pode até alterar a página. O <strong>HTTPS</strong> é o mesmo HTTP, com os mesmos métodos e códigos, transportado dentro de uma conexão <strong>TLS</strong>. Por padrão usa a porta 443.</p>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th>Garantia do TLS</th><th>Significa</th><th>Protege contra</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Confidencialidade</strong></td><td>Os dados são cifrados</td><td>Alguém lendo senhas e cookies no caminho</td></tr>
+                    <tr><td><strong>Integridade</strong></td><td>Qualquer alteração é detectada</td><td>Alguém injetando conteúdo na página</td></tr>
+                    <tr><td><strong>Autenticação do servidor</strong></td><td>O certificado prova que você fala com o dono do domínio</td><td>Um site falso se passando pelo verdadeiro</td></tr>
+                </tbody>
+            </table></div>
+            <div class="card-grid">
+                <div class="card"><strong>SSL e TLS</strong>SSL foi o protocolo original (anos 1990), hoje obsoleto e inseguro. O TLS é seu sucessor (versões 1.2 e 1.3 em uso). O nome "SSL" sobreviveu no vocabulário, como em "certificado SSL".</div>
+                <div class="card"><strong>Certificado digital</strong>Liga um domínio a uma chave pública, assinado por uma <em>Autoridade Certificadora</em> (CA) em que o navegador confia (ex.: Let's Encrypt). O cadeado indica que a verificação deu certo.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">6 · HTTPS e SSL/TLS</span>
+            <h2>O handshake TLS</h2>
+            <p>O "aperto de mão" inicial em que cliente e servidor combinam como vão se comunicar com segurança. Acontece depois da conexão TCP e <strong>antes</strong> de qualquer dado HTTP.</p>
+            <div class="diagram">Navegador                                      Servidor
+   │ 1. Client Hello: versões TLS, algoritmos     │
+   │ ───────────────────────────────────────────▶ │
+   │ 2. Server Hello: escolhas + certificado      │
+   │ ◀─────────────────────────────────────────── │
+   │ 3. confere o certificado (CA, domínio, data) │
+   │ 4. troca de chaves ⇄ chave de sessão          │
+   │ 5. Finished ⇄ tudo cifrado daqui em diante    │</div>
+            <ol>
+                <li><strong>Client Hello:</strong> o navegador diz quais versões de TLS e quais algoritmos aceita e envia dados aleatórios.</li>
+                <li><strong>Server Hello:</strong> o servidor escolhe a versão e os algoritmos e envia seu <strong>certificado</strong>.</li>
+                <li><strong>Verificação:</strong> o certificado é válido, não expirou, é daquele domínio e foi assinado por uma CA confiável? Se falhar: "Sua conexão não é particular".</li>
+                <li><strong>Troca de chaves:</strong> com criptografia assimétrica, os dois combinam uma <strong>chave de sessão</strong> simétrica sem que ela trafegue pela rede.</li>
+                <li><strong>Finished:</strong> ambos confirmam que o handshake não foi adulterado. Todo o HTTP passa a ser cifrado.</li>
+            </ol>
+            <details>
+                <summary>💡 Por que duas criptografias?</summary>
+                <p>A assimétrica resolve o problema de combinar um segredo com um desconhecido, mas é lenta. A simétrica é rápida, então cifra o resto da conversa.</p>
+            </details>
+            <details>
+                <summary>⚠️ Limites do HTTPS</summary>
+                <p>Ele protege o <strong>caminho</strong>, não as pontas. O servidor recebe tudo decifrado, por isso as senhas ainda precisam de hash no banco. No cookie de sessão, <code>secure: true</code> (em produção) faz o navegador só enviá-lo por HTTPS.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">7 · REST e RESTful</span>
+            <h2>Princípios do REST</h2>
+            <p><strong>REST</strong> (<em>Representational State Transfer</em>) é um estilo de arquitetura para APIs que aproveita o próprio HTTP. Uma API que segue esses princípios é chamada de <strong>RESTful</strong>.</p>
+            <div class="card-grid">
+                <div class="card"><strong>Recursos em URLs</strong>Substantivos no plural: <code>/agentes</code>, <code>/agentes/2</code>, <code>/agentes/2/missoes</code>. Nada de verbos (<code>/criarAgente</code>).</div>
+                <div class="card"><strong>O método diz a ação</strong>GET lê, POST cria, PUT atualiza, DELETE exclui.</div>
+                <div class="card"><strong>Representações</strong>O recurso é transferido num formato, geralmente JSON.</div>
+                <div class="card"><strong>Stateless</strong>Cada requisição traz tudo de que o servidor precisa para entendê-la.</div>
+                <div class="card"><strong>Códigos de status</strong>Comunicam o resultado (200, 201, 404…).</div>
+                <div class="card"><strong>Cliente e servidor separados</strong>O mesmo back-end serve um site, um app de celular e outros sistemas.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">7 · REST e RESTful</span>
+            <h2>Exemplo: o recurso agentes</h2>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th>Operação</th><th>Método e rota</th><th>Resposta típica</th></tr></thead>
+                <tbody>
+                    <tr><td>Listar todos</td><td><code>GET /agentes</code></td><td>200 + lista em JSON</td></tr>
+                    <tr><td>Consultar um</td><td><code>GET /agentes/2</code></td><td>200 + agente, ou 404</td></tr>
+                    <tr><td>Criar</td><td><code>POST /agentes</code></td><td>201 + agente criado</td></tr>
+                    <tr><td>Atualizar</td><td><code>PUT /agentes/2</code></td><td>200 (ou 204)</td></tr>
+                    <tr><td>Excluir</td><td><code>DELETE /agentes/2</code></td><td>204</td></tr>
+                    <tr><td>Missões de um agente</td><td><code>GET /agentes/2/missoes</code></td><td>200 + lista</td></tr>
+                </tbody>
+            </table></div>
+            <details>
+                <summary>💡 E a aplicação da agência, é RESTful?</summary>
+                <p>A rota <code>GET /api/agentes</code> já é um exemplo de API que devolve JSON. As outras rotas devolvem páginas HTML e redirecionamentos, pensados para o navegador. O login por sessão guarda estado no servidor, o que foge do REST estritamente stateless; APIs costumam usar um token enviado em cada requisição.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">8 · CORS</span>
+            <h2>Origem e política de mesma origem</h2>
+            <p><strong>Origem</strong> = protocolo + domínio + porta. Se qualquer um dos três mudar, a origem é outra.</p>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th>URL</th><th>Mesma origem que http://localhost:3000?</th></tr></thead>
+                <tbody>
+                    <tr><td>http://localhost:3000/agentes</td><td class="good">Sim</td></tr>
+                    <tr><td>http://localhost:5173</td><td class="bad">Não (porta diferente)</td></tr>
+                    <tr><td>https://localhost:3000</td><td class="bad">Não (protocolo diferente)</td></tr>
+                    <tr><td>http://api.agencia.com:3000</td><td class="bad">Não (domínio diferente)</td></tr>
+                </tbody>
+            </table></div>
+            <p><strong>Política de mesma origem:</strong> por padrão, o <strong>navegador</strong> não deixa o JavaScript de uma página ler respostas de outra origem. Sem essa regra, um site malicioso aberto numa aba poderia usar os seus cookies para ler seus e-mails ou dados bancários em outra.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">8 · CORS</span>
+            <h2>Como o CORS libera o acesso</h2>
+            <p><strong>CORS</strong> (<em>Cross-Origin Resource Sharing</em>) permite ao <strong>servidor</strong> abrir exceções controladas à política de mesma origem.</p>
+            <ol>
+                <li>O front-end em <code>http://localhost:5173</code> faz uma requisição para a API em <code>http://localhost:3000</code>. O navegador envia o cabeçalho <code>Origin</code>.</li>
+                <li>Para requisições "não simples" (PUT, DELETE, JSON, cabeçalhos customizados), o navegador antes manda um <strong>preflight</strong>: uma requisição OPTIONS perguntando se pode.</li>
+                <li>O servidor responde com <code>Access-Control-Allow-Origin: http://localhost:5173</code> (e, se preciso, os métodos e cabeçalhos permitidos).</li>
+                <li>Se a origem estiver autorizada, o navegador entrega a resposta ao JavaScript. Se não, mostra o erro de CORS no console.</li>
+            </ol>
+            <div class="card-grid">
+                <div class="card"><strong>Quem bloqueia é o navegador</strong>curl, Postman e um app de celular não sofrem CORS.</div>
+                <div class="card"><strong>CORS não é autenticação</strong>Não protege a API de acessos diretos; quem protege é o login no servidor.</div>
+                <div class="card"><strong>A correção é no servidor</strong>Liberando as origens confiáveis.</div>
+                <div class="card"><strong>Evite <code>*</code></strong>Qualquer origem, principalmente quando há cookies envolvidos.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">9 · Sessão e autenticação</span>
+            <h2>Cookie x sessão</h2>
+            <p>Como o HTTP não tem memória, o servidor precisa reconhecer que várias requisições vêm da mesma pessoa. A solução é um <strong>crachá</strong>: na portaria você mostra os documentos uma vez (login) e recebe um crachá com um número (cookie). A lista de quem é dono de cada número fica com a portaria (sessão).</p>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th></th><th>Cookie</th><th>Sessão</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Onde fica</strong></td><td>No navegador</td><td>No servidor (na agência, na memória do Node)</td></tr>
+                    <tr><td><strong>O que guarda</strong></td><td>Só o ID da sessão (<code>connect.sid</code>), assinado</td><td>Os dados: <code>usuarioId</code>, <code>usuarioEmail</code></td></tr>
+                    <tr><td><strong>Como circula</strong></td><td>O navegador envia automaticamente em toda requisição ao mesmo site</td><td>Nunca sai do servidor</td></tr>
+                </tbody>
+            </table></div>
+            <p class="hint">Autenticação (<strong>quem é você?</strong>) é diferente de autorização (<strong>o que você pode fazer?</strong>).</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">9 · Sessão e autenticação</span>
+            <h2>O fluxo de login na agência</h2>
+            <div class="diagram">Navegador                                   Servidor (express-session)
+   │  POST /login  (email + senha)              │
+   │ ─────────────────────────────────────────▶ │  bcrypt.compare → senha certa
+   │                                            │  regenera a sessão: { usuarioId: 1 }
+   │  ◀───────────────────────────────────────  │
+   │  Set-Cookie: connect.sid=s:4f9a…           │
+   │                                            │
+   │  POST /agentes   Cookie: connect.sid=…     │
+   │ ─────────────────────────────────────────▶ │  achou a sessão → requireLogin libera ✓</div>
+            <ol>
+                <li><strong>Cadastro:</strong> a senha recebe hash com bcrypt e só o hash vai para a tabela <code>usuarios</code>.</li>
+                <li><strong>Login:</strong> o servidor busca o usuário pelo e-mail e confere a senha. Se estiver certa, <strong>regenera</strong> o ID da sessão e grava <code>usuarioId</code> nela.</li>
+                <li><strong>Próximas requisições:</strong> o navegador envia o cookie; o middleware de sessão encontra os dados; o <code>requireLogin</code> deixa passar.</li>
+                <li><strong>Logout:</strong> a sessão é destruída no servidor e o cookie é apagado no navegador.</li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip chip-danger">9 · Sessão e autenticação</span>
+            <h2>Segurança do cookie de sessão</h2>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th>Opção</th><th>Efeito</th><th>Protege contra</th></tr></thead>
+                <tbody>
+                    <tr><td><code>httpOnly</code></td><td>O JavaScript da página não consegue ler o cookie</td><td>Roubo do cookie por XSS (script injetado)</td></tr>
+                    <tr><td><code>secure</code></td><td>Só é enviado por HTTPS</td><td>Captura do cookie em redes abertas</td></tr>
+                    <tr><td><code>sameSite: lax</code></td><td>Não é enviado em POSTs vindos de outros sites</td><td>CSRF (outro site enviando formulários em seu nome)</td></tr>
+                    <tr><td><code>maxAge</code></td><td>Expira após um tempo</td><td>Sessões esquecidas abertas para sempre</td></tr>
+                    <tr><td>Assinatura (<code>secret</code>)</td><td>Cookie adulterado é rejeitado</td><td>Falsificação do ID da sessão</td></tr>
+                </tbody>
+            </table></div>
+            <div class="card-grid">
+                <div class="card"><strong>Session fixation</strong>O atacante planta um ID conhecido antes do login. Por isso o ID é regenerado no login.</div>
+                <div class="card"><strong>Token CSRF</strong>Número aleatório que só a nossa página conhece, enviado num campo oculto e conferido no servidor.</div>
+                <div class="card"><strong>Mensagem genérica</strong>"E-mail ou senha inválidos" não revela quais e-mails têm conta.</div>
+                <div class="card"><strong>MemoryStore</strong>Sessões na memória se perdem quando o servidor reinicia. Em produção usa-se um armazenamento persistente.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">10 · Senhas com bcrypt</span>
+            <h2>Hash: por que um comum não basta</h2>
+            <p><strong>Hash</strong> é uma função de mão única: transforma um texto numa "impressão digital" de tamanho fixo, da qual não se volta ao original. É determinístico (mesma entrada, mesma saída) e tem efeito avalanche (mudar um caractere muda o hash inteiro). Diferente de <strong>criptografia</strong>, que é reversível com a chave.</p>
+            <div class="card-grid">
+                <div class="card"><strong>📖 Tabelas prontas</strong>Hashes de senhas comuns já estão publicados (<em>rainbow tables</em>).</div>
+                <div class="card"><strong>👯 Senhas iguais se denunciam</strong>Senhas iguais geram hashes iguais: quebrou uma, quebrou todas as iguais.</div>
+                <div class="card"><strong>⚡ Rápido demais</strong>MD5 e SHA-256 são rápidos de propósito; uma placa de vídeo testa bilhões de senhas por segundo.</div>
+                <div class="card"><strong>✅ A solução</strong>Um hash com <em>salt</em> e lento de propósito: o bcrypt.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">10 · Senhas com bcrypt</span>
+            <h2>Anatomia de um hash bcrypt</h2>
+            <div class="diagram">$2a$12$kHmEJdnoWcfzkKO8TBC2Euw1dX8iWzFznZ82NPXfWnP42hnIKf.3S
+ │  │  │                     │
+ │  │  │                     └─ hash: resultado final (31 caracteres)
+ │  │  └─ salt: aleatório, não é segredo (22 caracteres)
+ │  └─ custo: 12 → 2¹² = 4.096 rodadas
+ └─ versão do algoritmo (2a, 2b, 2y)</div>
+            <div class="card-grid">
+                <div class="card"><strong>🧂 Salt</strong>Faz senhas iguais terem hashes diferentes e inutiliza tabelas prontas.</div>
+                <div class="card"><strong>🐢 Custo</strong>Cada +1 dobra o tempo. Imperceptível num login (cerca de 0,2 s), inviável para quem testa bilhões de senhas.</div>
+            </div>
+            <details open>
+                <summary>💡 Como o login confere a senha?</summary>
+                <p>Como cada hash tem um salt diferente, não dá para comparar no SQL. O servidor busca o usuário pelo e-mail e chama <code>bcrypt.compare(senhaDigitada, hashDoBanco)</code>, que lê versão, custo e salt de dentro do hash, refaz o cálculo e compara.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">10 · Senhas com bcrypt</span>
+            <h2>Comparando formas de guardar senhas</h2>
+            <p>Cenário: uma GPU de jogos testando todas as senhas de 8 caracteres com letras minúsculas e números.</p>
+            <div class="table-wrap"><table class="cmp-table">
+                <thead><tr><th>Forma</th><th>Tempo para testar todas</th><th>Avaliação</th></tr></thead>
+                <tbody>
+                    <tr><td>Texto puro</td><td>Nenhum: basta ler</td><td class="bad">Nunca</td></tr>
+                    <tr><td>MD5</td><td>~18 segundos</td><td class="bad">Quebrado</td></tr>
+                    <tr><td>SHA-256 (com ou sem salt)</td><td>~2 minutos por usuário</td><td class="bad">Rápido demais</td></tr>
+                    <tr><td>PBKDF2 (600 mil iterações)</td><td>~6 anos</td><td class="good">Aceitável</td></tr>
+                    <tr><td><strong>bcrypt (custo 12)</strong></td><td>~60 anos</td><td class="good">Bom</td></tr>
+                    <tr><td>Argon2id</td><td>Ainda mais, e exige muita memória</td><td class="good">Recomendação atual (OWASP)</td></tr>
+                </tbody>
+            </table></div>
+            <p class="hint">Ordens de grandeza aproximadas; o que importa é a diferença de milhões de vezes entre um hash rápido e um lento.</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">11 · Revisão</span>
+            <h2>Perguntas para revisar (1/3)</h2>
+            <p class="hint">Tente responder com suas palavras, sem consultar. Se travar, volte à seção indicada pelo índice (☰ Passos).</p>
+            <p><strong>JavaScript e Node.js (seções 1 e 2)</strong></p>
+            <ol>
+                <li>O que significa dizer que JavaScript tem tipagem dinâmica? Dê um exemplo.</li>
+                <li>Qual a diferença entre <code>const</code> e <code>let</code>? Um objeto em <code>const</code> pode ter propriedades alteradas?</li>
+                <li>Se o Node executa o JavaScript numa única thread, como ele atende muitos usuários ao mesmo tempo?</li>
+                <li>Que tipo de código bloqueia o event loop? E o <code>await</code> de uma consulta ao banco, bloqueia?</li>
+            </ol>
+            <p><strong>Express e banco (seção 3)</strong></p>
+            <ol start="5">
+                <li>Cite três responsabilidades do back-end que não podem ficar no front-end.</li>
+                <li>Qual a diferença entre uma rota e um middleware? Por que a ordem dos middlewares importa?</li>
+                <li>Para que serve um pool de conexões? E as consultas parametrizadas?</li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">11 · Revisão</span>
+            <h2>Perguntas para revisar (2/3)</h2>
+            <p><strong>HTTP, URL e portas (seção 4)</strong></p>
+            <ol start="8">
+                <li>O que quer dizer que o HTTP é stateless?</li>
+                <li>Por que não se deve usar GET para excluir dados?</li>
+                <li>Qual a diferença entre 401 e 403? E entre 301 e 302?</li>
+                <li>Identifique todas as partes da URL <code>https://loja.com/produtos?cor=azul&amp;tam=M</code>. Qual porta será usada?</li>
+            </ol>
+            <p><strong>DNS e HTTPS (seções 5 e 6)</strong></p>
+            <ol start="12">
+                <li>Descreva o caminho de uma consulta DNS que não está em cache.</li>
+                <li>Quais três garantias o TLS oferece? O que um atacante no Wi-Fi público vê com HTTP e com HTTPS?</li>
+                <li>O que acontece em cada etapa do handshake TLS? Por que ele usa criptografia assimétrica e simétrica?</li>
+                <li>Se o site usa HTTPS, ainda é preciso fazer hash das senhas? Por quê?</li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+            <span class="step-chip">11 · Revisão</span>
+            <h2>Perguntas para revisar (3/3)</h2>
+            <p><strong>REST e CORS (seções 7 e 8)</strong></p>
+            <ol start="16">
+                <li>Escreva as rotas RESTful para listar, consultar, criar, atualizar e excluir o recurso "missoes".</li>
+                <li>Quais destas têm a mesma origem que <code>https://agencia.com</code>: <code>http://agencia.com</code>, <code>https://agencia.com/api</code>, <code>https://api.agencia.com</code>?</li>
+                <li>Quem bloqueia uma requisição por CORS, o navegador ou o servidor? Como o servidor libera uma origem?</li>
+            </ol>
+            <p><strong>Sessão e senhas (seções 9 e 10)</strong></p>
+            <ol start="19">
+                <li>O que fica no cookie e o que fica na sessão? O que acontece no login e no logout?</li>
+                <li>O que as opções <code>httpOnly</code>, <code>secure</code> e <code>sameSite</code> protegem?</li>
+                <li>Qual a diferença entre hash e criptografia?</li>
+                <li>Explique o papel do salt e do custo no bcrypt. Como o login confere a senha se cada hash tem um salt diferente?</li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner" style="text-align:center;">
+            <span class="step-chip chip-success">Conclusão</span>
+            <h2>Bons estudos, agente 🐹</h2>
+            <p>Revise pela jornada da requisição: se você consegue explicar cada etapa dela, domina o conteúdo.</p>
+            <ul class="checklist" style="text-align:left; display:inline-block;">
+                <li>JavaScript assíncrono e o event loop do Node.js</li>
+                <li>Express: rotas, middlewares e conexão com o banco</li>
+                <li>HTTP: métodos, status, URL e portas</li>
+                <li>DNS e o handshake TLS do HTTPS</li>
+                <li>REST e CORS</li>
+                <li>Sessão, cookie e senhas com bcrypt</li>
+            </ul>
+        </div>
+    </section>
+
+</div>
+
+<div class="controls">
+    <button id="prevBtn">← Anterior</button>
+    <span id="counter">1 / 21</span>
+    <button id="nextBtn">Próximo →</button>
+</div>
+
+<script>
+    const slides = document.querySelectorAll('.slide');
+    const total = slides.length;
+    let current = 0;
+
+    const stepList = document.getElementById('stepList');
+    slides.forEach((slide, i) => {
+        const label = slide.querySelector('h1, h2')?.textContent.trim() || `Slide ${i + 1}`;
+        const li = document.createElement('li');
+        li.textContent = `${i + 1}. ${label}`;
+        li.addEventListener('click', () => { goTo(i); closeMenu(); });
+        stepList.appendChild(li);
+    });
+
+    function goTo(index) {
+        if (index < 0 || index >= total) return;
+        slides[current].classList.remove('active');
+        current = index;
+        slides[current].classList.add('active');
+        updateUI();
+    }
+    function next() { goTo(current + 1); }
+    function prev() { goTo(current - 1); }
+
+    function updateUI() {
+        document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+        document.getElementById('progressFill').style.width = `${((current + 1) / total) * 100}%`;
+        document.querySelectorAll('#stepList li').forEach((li, i) => {
+            li.classList.toggle('current', i === current);
+        });
+        document.getElementById('prevBtn').disabled = current === 0;
+        document.getElementById('nextBtn').disabled = current === total - 1;
+    }
+
+    document.getElementById('nextBtn').addEventListener('click', next);
+    document.getElementById('prevBtn').addEventListener('click', prev);
+
+    document.addEventListener('keydown', (e) => {
+        const menu = document.getElementById('stepMenu');
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+        else if (e.key === 'ArrowLeft') prev();
+        else if (e.key === 'Escape') menu.classList.remove('open');
+    });
+
+    function toggleMenu() { document.getElementById('stepMenu').classList.toggle('open'); }
+    document.getElementById('menuToggle').addEventListener('click', toggleMenu);
+    function closeMenu() { document.getElementById('stepMenu').classList.remove('open'); }
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const code = btn.parentElement.querySelector('code').innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                const original = btn.textContent;
+                btn.textContent = 'Copiado!';
+                setTimeout(() => btn.textContent = original, 1400);
+            });
+        });
+    });
+
+    if (window.hljs) hljs.highlightAll();
+    updateUI();
+</script>
+
+</body>
+</html>
