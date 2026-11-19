@@ -26,7 +26,7 @@ app.use(session({
     // assina o cookie, evita adulteração
     secret: process.env.SESSION_SECRET || 'ifcvideira',
     resave: false,          // não salva sessão se não houver alterações
-    saveUninitialized: true, // não cria sessão se não houver login
+    saveUninitialized: false, // não cria sessão para quem não gravou nada nela
     cookie: {
         // impede acesso ao cookie via JavaScript (XSS)
         httpOnly: true,
@@ -97,29 +97,32 @@ app.post("/usuarios", async (req, res) => {
 
 const crypto = require("crypto");
 
+// Gera um token CSRF novo, guarda na sessão e devolve para a view
+function novoCsrfToken(req) {
+    req.session.csrfToken = crypto.randomBytes(32).toString("hex");
+    return req.session.csrfToken;
+}
+
 // Tela de login
 app.get("/login", (req, res) => {
-    const csrfToken = crypto.randomBytes(32).toString("hex");
-
-    req.session.csrfToken = csrfToken;
-
-    res.render("login", {
-        csrfToken
-    });
+    res.render("login", { erro: null, csrfToken: novoCsrfToken(req) });
 });
 
 // Autentica e cria a sessão
 app.post("/login", async (req, res) => {
-    if (req.body.csrfToken !== req.session.csrfToken) {
+    // Sem token na sessão, undefined !== undefined seria false e a checagem passaria
+    const tokenDaSessao = req.session.csrfToken;
+    if (!tokenDaSessao || req.body.csrfToken !== tokenDaSessao) {
         return res.status(403).send("Token CSRF inválido.");
     }
     const { email, senha } = req.body;
 
     try {
-        const usuario = await autenticar(email, senha);
+        const usuario = await autenticar(email || "", senha || "");
         if (!usuario) {
             return res.status(401).render("login", {
-                erro: "E-mail ou senha inválidos."
+                erro: "E-mail ou senha inválidos.",
+                csrfToken: novoCsrfToken(req)
             });
         }
 
