@@ -6,7 +6,7 @@ const pool = require("./data/db");
 const bcrypt = require("bcrypt");
 
 const app = express();
-const PORT = 3000;
+const PORT = 4000;
 
 app.use(express.json());
 // Suporte ao envio de formulários HTML (application/x-www-form-urlencoded)
@@ -290,6 +290,11 @@ app.get("/api/agentes", async (req, res) => {
         console.error(err);
         res.status(500).json({ erro: "Erro ao buscar agentes." });
     }
+});
+
+app.get("/contador", (req, res) => {
+    req.session.visitas = (req.session.visitas || 0) + 1;
+    res.send(`Visitas: ${req.session.visitas} · ID da sessão: ${req.sessionID}`);
 });
 
 app.listen(PORT, () => {

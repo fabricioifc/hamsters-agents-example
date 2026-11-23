@@ -42,3 +42,18 @@ INSERT INTO usuarios (nome, email, senha_hash, ultimo_login) VALUES
     '$2a$12$kHmEJdnoWcfzkKO8TBC2Euw1dX8iWzFznZ82NPXfWnP42hnIKf.3S', CURRENT_TIMESTAMP),
     ('Agente Fofucho', 'fofucho@agencia.com', 
     '$2a$12$kHmEJdnoWcfzkKO8TBC2Euw1dX8iWzFznZ82NPXfWnP42hnIKf.3S', '2026-08-04 14:30:00-03');
+
+DROP TABLE IF EXISTS usuarios;
+CREATE TABLE usuarios (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(150) UNIQUE NOT NULL,
+    senha_hash VARCHAR(60) NOT NULL,
+    ultimo_login TIMESTAMP WITH TIME ZONE,
+    data_criacao TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- senha de teste: 123456
+INSERT INTO usuarios (nome, email, senha_hash) VALUES
+    ('Comandante Biscoito', 'comandante@agencia.com',
+     '$2a$12$kHmEJdnoWcfzkKO8TBC2Euw1dX8iWzFznZ82NPXfWnP42hnIKf.3S');
