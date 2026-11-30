@@ -13,6 +13,7 @@
         <p>Logado como <strong>
                 <%= usuarioEmail %>
             </strong> —
+                <span class="badge badge-<%= usuarioPapel %>"><%= usuarioPapel %></span>
             <form action="/logout" method="POST" style="display:inline;">
                 <button type="submit">Sair</button>
             </form>
@@ -36,7 +37,7 @@
 
     <hr>
 
-    <% if (usuarioEmail) { %>
+    <% if (pode("agente:criar")) { %>
         <h2>Cadastrar Novo Agente</h2>
         <form action="/agentes" method="POST">
             <div>

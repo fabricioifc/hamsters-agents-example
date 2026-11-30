@@ -1,12 +1,18 @@
 const express = require("express");
-const path = require('path')
+const path = require("path");
 const methodOverride = require("method-override");
 const session = require("express-session");
+require("dotenv").config();
 const pool = require("./data/db");
 const bcrypt = require("bcrypt");
+const crypto = require("crypto");
 
 const app = express();
-const PORT = 4000;
+const PORT = Number(process.env.PORT) || 3000;
+
+if (!process.env.SESSION_SECRET) {
+    throw new Error("A variável SESSION_SECRET precisa estar configurada.");
+}
 
 app.use(express.json());
 // Suporte ao envio de formulários HTML (application/x-www-form-urlencoded)
@@ -24,14 +30,14 @@ app.set("view engine", "ejs");
 
 app.use(session({
     // assina o cookie, evita adulteração
-    secret: process.env.SESSION_SECRET || 'ifcvideira',
+    secret: process.env.SESSION_SECRET,
     resave: false,          // não salva sessão se não houver alterações
     saveUninitialized: false, // não cria sessão para quem não gravou nada nela
     cookie: {
         // impede acesso ao cookie via JavaScript (XSS)
         httpOnly: true,
         // true em produção, exige HTTPS
-        secure: false,
+        secure: process.env.NODE_ENV === "production",
         // impede envio do cookie em requisições cross-site (CSRF)
         sameSite: "lax",
         // 1 hora, depois disso o cookie expira e o usuário precisa logar novamente
@@ -48,6 +54,8 @@ app.use((req, res, next) => {
 // Disponibiliza o e-mail do usuário logado (ou null) para todas as views
 app.use((req, res, next) => {
     res.locals.usuarioEmail = req.session.usuarioEmail || null;
+    res.locals.usuarioPapel = req.session.papel || null;
+    res.locals.pode = (permissao) => temPermissao(req.session.papel, permissao);
     next();
 });
 
@@ -68,9 +76,43 @@ function requireLogin(req, res, next) {
     next();
 }
 
+const PERMISSOES = {
+    agente: [
+        "agente:criar",
+        "missao:criar",
+        "missao:atualizar"
+    ],
+    comandante: [
+        "agente:criar",
+        "agente:aposentar",
+        "missao:criar",
+        "missao:atualizar",
+        "missao:excluir"
+    ]
+};
+
+function temPermissao(papel, permissao) {
+    const lista = Object.hasOwn(PERMISSOES, papel) ? PERMISSOES[papel] : [];
+    return lista.includes(permissao);
+}
+
+function requirePermissao(permissao) {
+    return (req, res, next) => {
+        if (!temPermissao(req.session.papel, permissao)) {
+            return res.status(403).send("Acesso negado: seu nível de acesso não permite esta ação.");
+        }
+        next();
+    };
+}
+
+function podeGerenciarAgente(sessao, agente) {
+    if (sessao.papel === "comandante") return true;
+    return agente.criado_por === sessao.usuarioId;
+}
+
 // Busca o usuário pelo email e confere a senha com bcrypt
 async function autenticar(email, senha) {
-    const result = await pool.query("SELECT * FROM usuarios WHERE email = $1", [email]);
+    const result = await pool.query("SELECT * FROM usuarios WHERE email = $1", [email.trim()]);
     const usuario = result.rows[0];
     if (!usuario) return null;
 
@@ -80,10 +122,14 @@ async function autenticar(email, senha) {
 
 // Cadastra um novo usuário (login) para um agente
 app.post("/usuarios", async (req, res) => {
-    const { email, senha } = req.body;
+    const { email, senha } = req.body || {};
 
-    if (!email || !senha) {
-        return res.status(400).send("Os campos 'email' e 'senha' são obrigatórios.");
+    if (typeof email !== "string" || !email.trim() ||
+        typeof senha !== "string" || senha.length < 6) {
+        return res.status(400).render("login", {
+            erro: "Informe e-mail e uma senha com pelo menos 6 caracteres.",
+            csrfToken: novoCsrfToken(req)
+        });
     }
 
     try {
@@ -91,11 +137,15 @@ app.post("/usuarios", async (req, res) => {
         res.redirect("/login");
     } catch (err) {
         console.error(err);
-        res.status(500).send("Erro ao cadastrar usuário. O e-mail já pode estar em uso.");
+        if (err.code === "23505") {
+            return res.status(409).render("login", {
+                erro: "Este e-mail já está cadastrado.",
+                csrfToken: novoCsrfToken(req)
+            });
+        }
+        res.status(500).send("Erro ao cadastrar usuário.");
     }
 });
-
-const crypto = require("crypto");
 
 // Gera um token CSRF novo, guarda na sessão e devolve para a view
 function novoCsrfToken(req) {
@@ -112,10 +162,11 @@ app.get("/login", (req, res) => {
 app.post("/login", async (req, res) => {
     // Sem token na sessão, undefined !== undefined seria false e a checagem passaria
     const tokenDaSessao = req.session.csrfToken;
-    if (!tokenDaSessao || req.body.csrfToken !== tokenDaSessao) {
+    if (!tokenDaSessao || !req.body || req.body.csrfToken !== tokenDaSessao) {
         return res.status(403).send("Token CSRF inválido.");
     }
-    const { email, senha } = req.body;
+    const email = typeof req.body.email === "string" ? req.body.email : "";
+    const senha = typeof req.body.senha === "string" ? req.body.senha : "";
 
     try {
         const usuario = await autenticar(email || "", senha || "");
@@ -134,6 +185,7 @@ app.post("/login", async (req, res) => {
             }
             req.session.usuarioId = usuario.id;
             req.session.usuarioEmail = usuario.email;
+            req.session.papel = usuario.papel;
             res.redirect("/agentes");
         });
     } catch (err) {
@@ -145,7 +197,10 @@ app.post("/login", async (req, res) => {
 // Encerra a sessão
 app.post("/logout", (req, res) => {
     req.session.destroy((err) => {
-        if (err) console.error(err);
+        if (err) {
+            console.error(err);
+            return res.status(500).send("Erro ao encerrar sessão.");
+        }
         res.clearCookie("connect.sid");
         res.redirect("/");
     });
@@ -174,6 +229,7 @@ app.get("/agentes", async (req, res) => {
 // Buscar pelo #id (com as missões do agente)
 app.get("/agentes/:id", async (req, res) => {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) return res.status(404).send("Agente não encontrado.");
 
     try {
         const agenteResult = await pool.query("SELECT * FROM agentes WHERE id = $1", [id]);
@@ -186,7 +242,11 @@ app.get("/agentes/:id", async (req, res) => {
             [id]
         );
 
-        res.render("agente", { agente, missoes: missoesResult.rows });
+        const podeGerenciar = req.session.usuarioId
+            ? podeGerenciarAgente(req.session, agente)
+            : false;
+
+        res.render("agente", { agente, missoes: missoesResult.rows, podeGerenciar });
     } catch (err) {
         console.error(err);
         res.status(500).send("Erro ao buscar agente.");
@@ -194,7 +254,7 @@ app.get("/agentes/:id", async (req, res) => {
 });
 
 // Cadastra novo agente (requer login)
-app.post("/agentes", requireLogin, async (req, res) => {
+app.post("/agentes", requireLogin, requirePermissao("agente:criar"), async (req, res) => {
     const { nome, codinome } = req.body;
 
     // Validação de campo obrigatório sem tocar no banco
@@ -204,8 +264,8 @@ app.post("/agentes", requireLogin, async (req, res) => {
 
     try {
         await pool.query(
-            "INSERT INTO agentes (nome, codinome) VALUES ($1, $2)",
-            [nome.trim(), codinome ? codinome.trim() : null]
+            "INSERT INTO agentes (nome, codinome, criado_por) VALUES ($1, $2, $3)",
+            [nome.trim(), codinome ? codinome.trim() : null, req.session.usuarioId]
         );
 
         res.redirect("/agentes");
@@ -216,9 +276,12 @@ app.post("/agentes", requireLogin, async (req, res) => {
 });
 
 // Cadastra nova missão para um agente (requer login)
-app.post("/agentes/:id/missoes", requireLogin, async (req, res) => {
+app.post("/agentes/:id/missoes", requireLogin, requirePermissao("missao:criar"), async (req, res) => {
     const agenteId = Number(req.params.id);
     const { titulo, status } = req.body;
+    if (!Number.isInteger(agenteId) || agenteId < 1) {
+        return res.status(404).send("Agente não encontrado.");
+    }
 
     // Validação prévia
     if (!titulo || !titulo.trim()) {
@@ -226,9 +289,16 @@ app.post("/agentes/:id/missoes", requireLogin, async (req, res) => {
     }
 
     try {
-        const agenteResult = await pool.query("SELECT id FROM agentes WHERE id = $1", [agenteId]);
-        if (agenteResult.rows.length === 0) {
+        const agenteResult = await pool.query(
+            "SELECT id, criado_por FROM agentes WHERE id = $1",
+            [agenteId]
+        );
+        const agente = agenteResult.rows[0];
+        if (!agente) {
             return res.status(404).send("Agente não encontrado.");
+        }
+        if (!podeGerenciarAgente(req.session, agente)) {
+            return res.status(403).send("Acesso negado: este agente não foi recrutado por você.");
         }
 
         await pool.query(
@@ -244,9 +314,23 @@ app.post("/agentes/:id/missoes", requireLogin, async (req, res) => {
 });
 
 // Atualiza status/dados da missão (UPDATE) (requer login)
-app.put("/missoes/:id", requireLogin, async (req, res) => {
+async function buscarMissaoComDono(missaoId) {
+    const result = await pool.query(
+        `SELECT m.id, m.agente_id, a.criado_por
+           FROM missoes m
+           JOIN agentes a ON a.id = m.agente_id
+          WHERE m.id = $1`,
+        [missaoId]
+    );
+    return result.rows[0];
+}
+
+app.put("/missoes/:id", requireLogin, requirePermissao("missao:atualizar"), async (req, res) => {
     const missaoId = Number(req.params.id);
-    const { status, agente_id } = req.body;
+    const { status } = req.body;
+    if (!Number.isInteger(missaoId) || missaoId < 1) {
+        return res.status(404).send("Missão não encontrada.");
+    }
 
     // Validação prévia
     if (!status || !status.trim()) {
@@ -254,13 +338,18 @@ app.put("/missoes/:id", requireLogin, async (req, res) => {
     }
 
     try {
+        const missao = await buscarMissaoComDono(missaoId);
+        if (!missao) return res.status(404).send("Missão não encontrada.");
+        if (!podeGerenciarAgente(req.session, { criado_por: missao.criado_por })) {
+            return res.status(403).send("Acesso negado: esta missão não é de um agente seu.");
+        }
+
         await pool.query(
             "UPDATE missoes SET status = $1 WHERE id = $2",
             [status.trim(), missaoId]
         );
 
-        // Redireciona de volta para a página do agente correspondente
-        res.redirect(`/agentes/${agente_id}`);
+        res.redirect(`/agentes/${missao.agente_id}`);
     } catch (err) {
         console.error(err);
         res.status(500).send("Erro ao atualizar missão.");
@@ -268,16 +357,36 @@ app.put("/missoes/:id", requireLogin, async (req, res) => {
 });
 
 // Deleta missão (DELETE) (requer login)
-app.delete("/missoes/:id", requireLogin, async (req, res) => {
+app.delete("/missoes/:id", requireLogin, requirePermissao("missao:excluir"), async (req, res) => {
     const missaoId = Number(req.params.id);
-    const { agente_id } = req.body;
+    if (!Number.isInteger(missaoId) || missaoId < 1) {
+        return res.status(404).send("Missão não encontrada.");
+    }
 
     try {
-        await pool.query("DELETE FROM missoes WHERE id = $1", [missaoId]);
-        res.redirect(`/agentes/${agente_id}`);
+        const result = await pool.query(
+            "DELETE FROM missoes WHERE id = $1 RETURNING agente_id",
+            [missaoId]
+        );
+        if (result.rowCount === 0) return res.status(404).send("Missão não encontrada.");
+        res.redirect(`/agentes/${result.rows[0].agente_id}`);
     } catch (err) {
         console.error(err);
         res.status(500).send("Erro ao excluir missão.");
+    }
+});
+
+app.delete("/agentes/:id", requireLogin, requirePermissao("agente:aposentar"), async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) return res.status(404).send("Agente não encontrado.");
+
+    try {
+        const result = await pool.query("DELETE FROM agentes WHERE id = $1", [id]);
+        if (result.rowCount === 0) return res.status(404).send("Agente não encontrado.");
+        res.redirect("/agentes");
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao aposentar agente.");
     }
 });
 

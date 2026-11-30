@@ -27,7 +27,16 @@ DB_PORT=5433
 DB_USER=postgres
 DB_PASSWORD=suasenha
 DB_NAME=agencia_hamsters
+SESSION_SECRET=use-uma-chave-aleatoria-longa
 ```
+
+Gere uma chave para `SESSION_SECRET` com:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Não reutilize a chave de exemplo em produção.
 
 ## 🚀 Como Executar o Projeto
 
@@ -41,11 +50,25 @@ docker compose up -d
 
 > **Nota:** O banco de dados estará acessível na porta externa **5433**.
 
+O esquema inicial inclui os usuários de demonstração abaixo (senha `123456`):
+
+- `comandante@agencia.com` — comandante
+- `fofucho@agencia.com` — agente
+- `bolinha@agencia.com` — agente
+
+Para aplicar o novo esquema em uma instalação existente, é necessário recriar o volume do banco. **Isso apaga os dados locais**:
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
 ### Iniciar a Aplicação Node.js
 
 Para rodar a aplicação, utilize o script padrão definido no `package.json`:
 
 ```bash
+npm install
 npm run start   # production
 npm run dev     # development
 ```

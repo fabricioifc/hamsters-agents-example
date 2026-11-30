@@ -15,6 +15,7 @@
         <p>Logado como <strong>
                 <%= usuarioEmail %>
             </strong> —
+            <span class="badge badge-<%= usuarioPapel %>"><%= usuarioPapel %></span>
             <form action="/logout" method="POST" style="display:inline;">
                 <button type="submit">Sair</button>
             </form>
@@ -30,6 +31,13 @@
         <%= agente.codinome || 'Sem codinome' %>
     </p>
 
+    <% if (pode("agente:aposentar")) { %>
+        <form action="/agentes/<%= agente.id %>?_method=DELETE" method="POST">
+            <button type="submit" class="btn-danger"
+                onclick="return confirm('Aposentar este agente e apagar suas missões?')">Aposentar agente</button>
+        </form>
+    <% } %>
+
     <h2>Missões</h2>
 
     <% if (missoes.length===0) { %>
@@ -38,11 +46,9 @@
             <ul>
                 <% missoes.forEach(missao=> { %>
                     <li>
-                        <% if (usuarioEmail) { %>
-                            <!-- Checkbox submit automático via PUT -->
+                        <% if (podeGerenciar && pode("missao:atualizar")) { %>
                             <form action="/missoes/<%= missao.id %>?_method=PUT" method="POST"
                                 style="margin: 0; padding: 0; border: none; background: transparent;">
-                                <input type="hidden" name="agente_id" value="<%= agente.id %>">
                                 <input type="hidden" name="status"
                                     value="<%= missao.status === 'concluída' ? 'em andamento' : 'concluída' %>">
                                 <input type="checkbox" onChange="this.form.submit()" <%=missao.status==='concluída'
@@ -59,11 +65,9 @@
                                     <%= missao.status %>
                                 </span>
 
-                                <% if (usuarioEmail) { %>
-                                    <!-- Botão de Deletar Missão -->
+                                <% if (pode("missao:excluir")) { %>
                                     <form action="/missoes/<%= missao.id %>?_method=DELETE" method="POST"
                                         style="margin: 0; padding: 0; border: none; background: transparent;">
-                                        <input type="hidden" name="agente_id" value="<%= agente.id %>">
                                         <button type="submit" class="btn-danger"
                                             onclick="return confirm('Deseja excluir esta missão?')">Excluir</button>
                                     </form>
@@ -75,7 +79,7 @@
 
                 <hr>
 
-                <% if (usuarioEmail) { %>
+                <% if (podeGerenciar && pode("missao:criar")) { %>
                     <h3>Cadastrar Nova Missão</h3>
                     <form action="/agentes/<%= agente.id %>/missoes" method="POST">
                         <div style="margin-bottom: 1rem;">
@@ -91,6 +95,8 @@
                         </div>
                         <button type="submit">Cadastrar Missão</button>
                     </form>
+                    <% } else if (usuarioEmail) { %>
+                        <p class="hint">🔒 Somente quem recrutou este agente (ou um comandante) pode gerenciar as missões dele.</p>
                     <% } %>
 
                 <br>
