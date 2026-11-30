@@ -966,25 +966,6 @@ CREATE POLICY dono_ou_comandante ON agentes
     </section>
 
     <section class="slide">
-        <div class="slide-inner">
-<span class="step-chip ">Desafios</span>
-<h2>Vá além</h2>
-
-<div class="card-grid">
-    <div class="card"><strong>🎖️ Sala do Comando</strong>Página <code>/comando</code> (permissão <code>usuario:promover</code>) que lista os usuários e permite trocar o papel com <code>PATCH /usuarios/:id/papel</code>. O comandante não pode rebaixar a si mesmo.</div>
-    <div class="card"><strong>🔄 Papel sempre atualizado</strong>Resolva a questão 6 do exercício: um middleware que relê o papel do banco a cada requisição.</div>
-    <div class="card"><strong>📜 Diário de bordo</strong>Tabela <code>auditoria</code> (quem, o quê, quando, qual registro). Grave toda exclusão e toda tentativa negada com 403.</div>
-    <div class="card"><strong>🧮 Permissões no banco</strong>Troque a constante <code>PERMISSOES</code> pelas tabelas <code>papeis</code>, <code>permissoes</code> e <code>papel_permissao</code>. Crie o papel <code>analista</code> (só leitura) sem mexer nas rotas.</div>
-    <div class="card"><strong>🌙 Regra por atributo (ABAC)</strong>Missões com status <code>concluída</code> não podem mais ser alteradas por agentes, só pelo comandante.</div>
-    <div class="card"><strong>🤝 Separação de funções</strong>Missões "alto risco" só são aprovadas com o aval de <em>dois</em> comandantes diferentes.</div>
-    <div class="card"><strong>🧪 Testes automatizados</strong>Use <code>node:test</code> e <code>supertest</code> para verificar os status do slide anterior a cada mudança no código. Conta como bônus na A2!</div>
-    <div class="card"><strong>🪄 Página de erro</strong>Crie <code>erro.ejs</code> e troque os <code>res.send</code> de 401/403/404 por uma página amigável, mantendo o código de status.</div>
-</div>
-
-        </div>
-    </section>
-
-    <section class="slide">
         <div class="slide-inner" style="text-align:center;">
             <span class="step-chip chip-success">Conclusão</span>
             <h2>Acesso concedido… só a quem pode 🐹🕶️</h2>
