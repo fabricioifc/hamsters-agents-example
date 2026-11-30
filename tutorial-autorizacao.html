@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutorial: Autorização e Perfis de Acesso</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/css.min.js"></script>
+<style>
+    :root {
+        --bg: #f7f5ef;
+        --bg-alt: #ffffff;
+        --card: #ffffff;
+        --accent: #a85f00;
+        --accent-2: #c0392b;
+        --text: #1f2333;
+        --text-dim: #5b6075;
+        --code-bg: #fafafa;
+        --border: #dde0ea;
+        --success: #1e7d3a;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0; padding: 0; height: 100%;
+        background: radial-gradient(circle at 20% -10%, #fff1d1 0%, var(--bg) 55%);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+    }
+    .progress-bar {
+        position: fixed; top: 0; left: 0; width: 100%; height: 5px;
+        background: var(--border); z-index: 50;
+    }
+    .progress-fill {
+        height: 100%; width: 4.7%;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        transition: width .35s ease;
+    }
+    .menu-toggle {
+        position: fixed; top: 16px; left: 16px; z-index: 60;
+        background: var(--card); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: .9rem;
+    }
+    .menu-toggle:hover { border-color: var(--accent); }
+    .step-menu {
+        position: fixed; top: 0; left: -320px; width: 300px; height: 100%;
+        background: var(--bg-alt); border-right: 1px solid var(--border);
+        z-index: 55; transition: left .3s ease; padding: 70px 0 20px;
+        overflow-y: auto;
+    }
+    .step-menu.open { left: 0; }
+    .step-menu h3 { padding: 0 20px; color: var(--text-dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
+    .step-menu ul { list-style: none; margin: 0; padding: 0; }
+    .step-menu li {
+        padding: 10px 20px; cursor: pointer; font-size: .88rem; color: var(--text-dim);
+        border-left: 3px solid transparent;
+    }
+    .step-menu li:hover { background: rgba(168,95,0,0.08); color: var(--text); }
+    .step-menu li.current { border-left-color: var(--accent); color: var(--accent); background: rgba(168,95,0,0.1); }
+    .deck { position: relative; width: 100%; height: 100vh; }
+    .slide {
+        position: absolute; inset: 0; display: none;
+        flex-direction: column; align-items: center; justify-content: center;
+        padding: 90px 8vw 110px;
+        opacity: 0; transform: translateY(12px);
+        transition: opacity .3s ease, transform .3s ease;
+    }
+    .slide.active { display: flex; opacity: 1; transform: translateY(0); }
+    .slide-inner { max-width: 920px; width: 100%; max-height: 100%; overflow-y: auto; padding-right: 6px; }
+    .step-chip {
+        display: inline-block; background: rgba(168,95,0,.12); color: var(--accent);
+        border: 1px solid rgba(168,95,0,.4); border-radius: 999px;
+        padding: 4px 14px; font-size: .78rem; font-weight: 600; letter-spacing: .05em;
+        text-transform: uppercase; margin-bottom: 14px;
+    }
+    .chip-danger { background: rgba(192,57,43,.12); color: var(--accent-2); border-color: rgba(192,57,43,.4); }
+    .chip-success { background: rgba(30,125,58,.12); color: var(--success); border-color: rgba(30,125,58,.4); }
+    h1 { font-size: 2.6rem; margin: 0 0 10px; }
+    h2 { font-size: 1.9rem; margin: 0 0 18px; line-height: 1.25; }
+    p, li { font-size: 1.05rem; line-height: 1.55; color: var(--text); }
+    .subtitle { color: var(--text-dim); font-size: 1.15rem; margin-bottom: 6px; }
+    .title-slide h1 { font-size: 3.2rem; }
+    .title-slide .emoji { font-size: 4rem; margin-bottom: 10px; }
+    .card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
+    .card {
+        background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+        padding: 16px 18px;
+    }
+    .card > strong:first-child { color: var(--accent); display: block; margin-bottom: 4px; }
+    pre {
+        background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+        padding: 14px 16px; overflow-x: auto; margin: 14px 0 6px; position: relative;
+        font-size: .86rem;
+    }
+    pre code { font-family: "Cascadia Code", Consolas, "Courier New", monospace; }
+    .code-block { position: relative; }
+    .code-label {
+        position: absolute; top: -11px; left: 14px; background: var(--accent); color: #ffffff;
+        font-size: .68rem; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+        text-transform: uppercase; letter-spacing: .04em; z-index: 2;
+    }
+    .copy-btn {
+        position: absolute; top: 8px; right: 8px; background: var(--border); color: var(--text-dim);
+        border: none; border-radius: 6px; padding: 5px 10px; font-size: .72rem; cursor: pointer;
+        z-index: 2;
+    }
+    .copy-btn:hover { background: var(--accent); color: #ffffff; }
+    details {
+        background: rgba(168,95,0,.06); border: 1px solid rgba(168,95,0,.25);
+        border-radius: 10px; padding: 10px 16px; margin-top: 14px;
+    }
+    details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+    details p { margin: 10px 0 2px; color: var(--text-dim); font-size: .95rem; }
+    .diagram {
+        background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+        padding: 16px; font-family: Consolas, monospace; font-size: .85rem; white-space: pre;
+        color: var(--success); overflow-x: auto;
+    }
+    .table-wrap { overflow-x: auto; margin: 14px 0 6px; }
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: .88rem; background: var(--card); }
+    .cmp-table th, .cmp-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .cmp-table th { color: var(--text-dim); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; }
+    .cmp-table td.bad { color: var(--accent-2); font-weight: 600; }
+    .cmp-table td.warn { color: var(--accent); font-weight: 600; }
+    .cmp-table td.good { color: var(--success); font-weight: 600; }
+    .checklist { list-style: none; padding: 0; margin-top: 16px; }
+    .checklist li { padding: 8px 0 8px 30px; position: relative; border-bottom: 1px dashed var(--border); }
+    .checklist li::before { content: "✓"; position: absolute; left: 0; color: var(--success); font-weight: 700; }
+    .controls {
+        position: fixed; bottom: 0; left: 0; width: 100%; z-index: 55;
+        display: flex; align-items: center; justify-content: center; gap: 16px;
+        padding: 16px; background: linear-gradient(0deg, var(--bg) 60%, transparent);
+    }
+    .controls button {
+        background: var(--card); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 10px 18px; cursor: pointer; font-size: .92rem;
+    }
+    .controls button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .controls button:disabled { opacity: .35; cursor: default; }
+    #counter { color: var(--text-dim); font-size: .9rem; min-width: 60px; text-align: center; }
+    .hint { color: var(--text-dim); font-size: .82rem; margin-top: 10px; }
+    kbd {
+        background: var(--border); border-radius: 4px; padding: 1px 6px; font-size: .8rem;
+        border-bottom: 2px solid #b8bccb;
+    }
+    a { color: var(--accent); }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+    .chip-info { background: rgba(44,123,229,.12); color: #2c7be5; border-color: rgba(44,123,229,.4); }
+    .card-grid.three { grid-template-columns: repeat(3, 1fr); }
+    .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:1px 8px; border-radius:999px; margin-left:4px; vertical-align:middle; }
+    .tag-401 { background:#fff3cd; color:#8a6100; }
+    .tag-403 { background:#fde2e0; color:#c0392b; }
+    .tag-404 { background:#e8eaf0; color:#5b6075; }
+    @media (max-width: 760px) { .card-grid, .card-grid.three { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<button class="menu-toggle" id="menuToggle">☰ Passos</button>
+
+<nav class="step-menu" id="stepMenu">
+    <h3>Índice do tutorial</h3>
+    <ul id="stepList"></ul>
+</nav>
+
+<div class="deck" id="deck">
+
+    <section class="slide active title-slide">
+        <div class="slide-inner" style="text-align:center;">
+            <div class="emoji">🐹🕶️🔒</div>
+            <h1>Nível de Acesso: CONFIDENCIAL</h1>
+            <p class="subtitle">Autorização, perfis e dono do recurso na Agência de Hamsters Espiões</p>
+            <p class="hint">Use <kbd>←</kbd> <kbd>→</kbd> ou os botões abaixo para navegar · <kbd>☰ Passos</kbd> abre o índice</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Visão geral</span>
+<h2>O que vamos construir</h2>
+
+<p>Na Parte 2 a agência ganhou uma portaria: só quem tem crachá entra. Mas, lá dentro, <strong>qualquer agente logado pode tudo</strong>, inclusive apagar as missões dos colegas. Hoje vamos definir <em>quem pode fazer o quê</em>.</p>
+<div class="card-grid">
+    <div class="card"><strong>🎖️ Perfis de acesso</strong>Coluna <code>papel</code>: <code>agente</code> ou <code>comandante</code>, guardada no banco e copiada para a sessão no login</div>
+    <div class="card"><strong>📋 Matriz de permissões</strong>Cada papel recebe uma lista de ações. O que não está na lista é proibido</div>
+    <div class="card"><strong>🚧 Middleware <code>requirePermissao</code></strong>Barra a ação com <code>403 Forbidden</code> antes de chegar na rota</div>
+    <div class="card"><strong>🐾 Dono do recurso</strong>O agente só gerencia os hamsters que <em>ele</em> recrutou; o comandante gerencia todos</div>
+</div>
+<p class="hint">Ponto de partida: o projeto da Parte 2 (login com sessão, bcrypt, <code>requireLogin</code> e token CSRF funcionando).</p>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Autenticação × Autorização</h2>
+
+<p>Duas palavras parecidas, duas perguntas diferentes. Em inglês aparecem abreviadas como <strong>AuthN</strong> e <strong>AuthZ</strong>.</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th></th><th>Autenticação (AuthN)</th><th>Autorização (AuthZ)</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Pergunta</strong></td><td>Quem é você?</td><td>O que você pode fazer?</td></tr>
+        <tr><td><strong>Quando</strong></td><td>Uma vez, no login</td><td>Em <em>toda</em> requisição que faz algo protegido</td></tr>
+        <tr><td><strong>Prova</strong></td><td>Senha, código no celular, biometria</td><td>Papel, permissões, dono do registro, regras</td></tr>
+        <tr><td><strong>Erro HTTP</strong></td><td><code>401 Unauthorized</code></td><td><code>403 Forbidden</code></td></tr>
+        <tr><td><strong>Na agência</strong></td><td>A Parte 2: <code>requireLogin</code></td><td>A Parte 3: <code>requirePermissao</code> e dono</td></tr>
+    </tbody>
+</table>
+</div>
+<details>
+    <summary>💡 Analogia da agência</summary>
+    <p>O crachá prova que você é o Agente Fofucho (autenticação). Mas a porta da <strong>Sala do Comando</strong> só abre para crachás vermelhos, e o arquivo de cada agente só abre para quem o recrutou (autorização). Um crachá válido não abre todas as portas.</p>
+</details>
+<details>
+    <summary>🤔 Dá para ter autorização sem autenticação?</summary>
+    <p>Sim. Um link "qualquer pessoa com o link pode ver" (Google Drive) autoriza sem saber quem você é: quem tem a URL secreta tem a permissão. O contrário também existe: você está autenticado no Moodle, mas não pode editar a disciplina de outro professor.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>401, 403 ou 404?</h2>
+
+<p>O código de status diz ao cliente <strong>o que fazer em seguida</strong>. Escolher errado confunde o front-end e quem usa a API.</p>
+<div class="diagram">requisição ──▶ tem sessão?  ── não ──▶ 401 Unauthorized   "faça login e tente de novo"
+                   │ sim
+                   ▼
+              o registro existe? ── não ──▶ 404 Not Found  "não há nada aqui"
+                   │ sim
+                   ▼
+              pode fazer ISSO com ESTE registro? ── não ──▶ 403 Forbidden  "logar de novo não adianta"
+                   │ sim
+                   ▼
+              executa ──▶ 200 / 201 / 204 / 302</div>
+<div class="card-grid three">
+    <div class="card"><strong>401 <span class="tag tag-401">AuthN</span></strong>Não sei quem você é. O nome é infeliz (deveria ser "Unauthenticated"), mas é o padrão.</div>
+    <div class="card"><strong>403 <span class="tag tag-403">AuthZ</span></strong>Sei quem você é, e a resposta é não. Fazer login de novo não muda nada.</div>
+    <div class="card"><strong>404 <span class="tag tag-404">esconder</span></strong>Às vezes usado <em>no lugar</em> do 403 para não revelar que o registro existe (o GitHub faz isso com repositórios privados).</div>
+</div>
+<details>
+    <summary>💡 Quando preferir 404 a 403?</summary>
+    <p>Quando a própria existência do recurso é segredo. Se <code>/missoes/42</code> responde 403 e <code>/missoes/43</code> responde 404, um curioso descobre quais IDs existem. Na agência usaremos 403 porque a lista de agentes é pública; num sistema de prontuários, 404 seria a escolha mais segura.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Experimento · antes de mudar</span>
+<h2>O problema: crachá abre todas as portas</h2>
+
+<p>Com o código da Parte 2, faça este teste:</p>
+<ol>
+    <li>Na tela de login, <strong>crie uma conta nova</strong> (ex.: <code>intruso@agencia.com</code>) e entre com ela.</li>
+    <li>Abra <a href="http://localhost:3000/agentes/1">/agentes/1</a>, <kbd>F12</kbd> → <strong>Console</strong>, e cole:</li>
+</ol>
+<div class="code-block">
+    <span class="code-label">console do navegador</span>
+    <pre><code class="language-javascript">fetch("/missoes/1?_method=DELETE", { method: "POST" })
+    .then(r =&gt; console.log("status:", r.status));</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>Recarregue a página: a missão sumiu. Uma conta criada há 30 segundos apagou o trabalho de outro agente.</p>
+<details>
+    <summary>🚨 Isso tem nome</summary>
+    <p><strong>Broken Access Control</strong> (controle de acesso quebrado). É a categoria <strong>A01</strong>, o primeiro lugar, do OWASP Top 10, a lista dos riscos mais comuns em aplicações web. O <code>requireLogin</code> só confere <em>se</em> há alguém logado, nunca <em>quem</em> é.</p>
+</details>
+<details>
+    <summary>💡 Por que o status apareceu como 500?</summary>
+    <p>Na Parte 2, a rota de DELETE redireciona usando o <code>agente_id</code> enviado pelo formulário. O <code>fetch</code> não mandou esse campo, então o redirecionamento foi para <code>/agentes/undefined</code>. A exclusão aconteceu mesmo assim. Vamos corrigir isso também: o servidor não deve depender de dados que o cliente pode omitir ou falsificar.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Modelos de autorização</h2>
+
+<p>Existem várias formas de decidir "pode ou não pode". Os sistemas reais costumam <strong>combinar</strong> mais de uma.</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Modelo</th><th>A regra é baseada em…</th><th>Exemplo real</th><th>Na agência</th></tr></thead>
+    <tbody>
+        <tr><td><strong>ACL</strong><br>Access Control List</td><td>Uma lista de quem pode o quê, <em>presa a cada recurso</em></td><td>Compartilhar um arquivo no Google Drive com pessoas específicas</td><td>—</td></tr>
+        <tr><td><strong>RBAC</strong><br>Role-Based</td><td>O <em>papel</em> do usuário; permissões são dadas ao papel</td><td>Moodle: professor, tutor, estudante</td><td class="good">✔ agente / comandante</td></tr>
+        <tr><td><strong>Ownership</strong><br>Dono do recurso</td><td>Quem criou o registro</td><td>Só você edita seus posts no Instagram</td><td class="good">✔ <code>criado_por</code></td></tr>
+        <tr><td><strong>ABAC</strong><br>Attribute-Based</td><td>Atributos do usuário, do recurso e do contexto (hora, IP, status)</td><td>Banco que bloqueia Pix alto de madrugada</td><td class="warn">desafio no final</td></tr>
+        <tr><td><strong>ReBAC</strong><br>Relationship-Based</td><td>Relações num grafo: membro de, dono de, dentro de</td><td>GitHub: membro do time X da organização Y</td><td>—</td></tr>
+    </tbody>
+</table>
+</div>
+<details>
+    <summary>💡 Ownership é um modelo separado?</summary>
+    <p>Tecnicamente, "dono do recurso" é um caso particular de ABAC (a regra compara o atributo <code>criado_por</code> do recurso com o atributo <code>id</code> do usuário). Mas ele é tão comum que vale tratar à parte. Hoje vamos combinar <strong>RBAC + ownership</strong>, a dupla mais comum em projetos como o da A2.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Princípios que valem para qualquer modelo</h2>
+
+<div class="card-grid">
+    <div class="card"><strong>🚫 Negar por padrão</strong><em>Deny by default</em>: se a regra não diz "pode", a resposta é "não". Papel desconhecido, permissão esquecida ou erro na checagem = acesso negado.</div>
+    <div class="card"><strong>🤏 Menor privilégio</strong>Cada usuário recebe só o necessário para o trabalho dele. Cadastro novo nasce <code>agente</code>, nunca <code>comandante</code>.</div>
+    <div class="card"><strong>🖥️ Checar no servidor, sempre</strong>Esconder um botão é usabilidade, não segurança. A decisão acontece na rota, a cada requisição.</div>
+    <div class="card"><strong>🧅 Defesa em profundidade</strong>Várias camadas independentes: view esconde, middleware barra, rota confere o dono, banco valida com <code>CHECK</code> e <code>FOREIGN KEY</code>.</div>
+</div>
+<details>
+    <summary>💡 E "separação de funções"?</summary>
+    <p>Outro princípio clássico: ações críticas exigem mais de uma pessoa (quem pede um pagamento não é quem aprova). Fica como desafio no final do tutorial.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip chip-danger">Conceito · Ataques</span>
+<h2>Escalada de privilégio: vertical e horizontal</h2>
+
+<div class="diagram">                        ┌──────────────────────┐
+                        │  Comandante Biscoito │   ▲  VERTICAL
+                        └──────────────────────┘   │  agente faz coisa de comandante
+                                                    │  (ex.: apagar missão, aposentar agente)
+   ┌──────────────────┐         ┌──────────────────┐
+   │  Agente Fofucho  │ ──────▶ │  Agente Bolinha  │   HORIZONTAL
+   └──────────────────┘         └──────────────────┘   mesmo nível, dados de OUTRO usuário
+                                                        (ex.: Fofucho mexe nas missões do Bolinha)</div>
+<div class="card-grid">
+    <div class="card"><strong>⬆️ Vertical → RBAC resolve</strong>"Este <em>papel</em> pode executar esta <em>ação</em>?" Basta olhar a sessão, sem consultar o registro.</div>
+    <div class="card"><strong>↔️ Horizontal → ownership resolve</strong>"Este <em>usuário</em> pode mexer <em>neste registro</em>?" Precisa buscar o registro no banco para saber quem é o dono.</div>
+</div>
+<p class="hint">Vamos atacar um de cada vez: primeiro a escalada vertical (Passos 1 a 5), depois a horizontal (Passos 6 e 7).</p>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 1</span>
+<h2>Papel, dono e dados de teste no banco</h2>
+
+<p>Substitua <strong>todo</strong> o <code>src/data/schema.sql</code>. Três mudanças: <code>usuarios.papel</code>, <code>agentes.criado_por</code> e <code>ON DELETE CASCADE</code> nas missões. Como <code>agentes</code> agora aponta para <code>usuarios</code>, a tabela de usuários precisa ser criada primeiro.</p>
+<div class="code-block">
+    <span class="code-label">src/data/schema.sql</span>
+    <pre><code class="language-sql">-- Ordem importa: quem é referenciado (usuarios) é criado primeiro
+-- e apagado por último.
+DROP TABLE IF EXISTS missoes;
+DROP TABLE IF EXISTS agentes;
+DROP TABLE IF EXISTS usuarios;
+
+CREATE TABLE usuarios (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(150) UNIQUE NOT NULL,
+    senha_hash VARCHAR(60) NOT NULL,
+    -- Perfil de acesso. Todo cadastro novo nasce com o MENOR privilégio.
+    papel VARCHAR(20) NOT NULL DEFAULT 'agente'
+        CHECK (papel IN ('agente', 'comandante')),
+    ultimo_login TIMESTAMP WITH TIME ZONE,
+    data_criacao TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE agentes (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    codinome VARCHAR(50),
+    -- Dono do registro: quem recrutou este hamster
+    criado_por INTEGER REFERENCES usuarios(id)
+);
+
+CREATE TABLE missoes (
+    id SERIAL PRIMARY KEY,
+    titulo VARCHAR(200) NOT NULL,
+    status VARCHAR(20) DEFAULT 'em andamento',
+    -- Aposentou o agente? As missões dele vão junto.
+    agente_id INTEGER REFERENCES agentes(id) ON DELETE CASCADE
+);
+
+-- Dados iniciais · senha de todos: 123456
+INSERT INTO usuarios (nome, email, senha_hash, papel) VALUES
+    ('Comandante Biscoito', 'comandante@agencia.com',
+     '$2a$12$kHmEJdnoWcfzkKO8TBC2Euw1dX8iWzFznZ82NPXfWnP42hnIKf.3S', 'comandante'),
+    ('Agente Fofucho', 'fofucho@agencia.com',
+     '$2a$12$kHmEJdnoWcfzkKO8TBC2Euw1dX8iWzFznZ82NPXfWnP42hnIKf.3S', 'agente'),
+    ('Agente Bolinha', 'bolinha@agencia.com',
+     '$2a$12$kHmEJdnoWcfzkKO8TBC2Euw1dX8iWzFznZ82NPXfWnP42hnIKf.3S', 'agente');
+
+INSERT INTO agentes (nome, codinome, criado_por) VALUES
+    ('Fofucho', 'Agente F', 2),
+    ('Bolinha', 'Agente B', 3);
+
+INSERT INTO missoes (titulo, status, agente_id) VALUES
+    ('Roubar sementes', 'em andamento', 1),
+    ('Espionar os gatos', 'em andamento', 2);</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>⚠️ Lembrete: recriar o volume</summary>
+    <p>O Postgres só executa o <code>schema.sql</code> com o volume vazio:</p>
+    <pre><code class="language-bash">docker compose down -v
+docker compose up -d</code></pre>
+</details>
+<details>
+    <summary>💡 Por que <code>CHECK</code> e <code>DEFAULT</code>, se o Node já controla isso?</summary>
+    <p>Defesa em profundidade. O <code>CHECK</code> impede que um bug salve no banco um papel como <code>'Comandante '</code> (com espaço) ou <code>'admin'</code>, que nenhuma regra do Node reconheceria. O <code>DEFAULT 'agente'</code> garante o menor privilégio mesmo para um <code>INSERT</code> que esqueça a coluna.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 2</span>
+<h2>Guardar o papel na sessão</h2>
+
+<p>No <code>POST /login</code>, dentro do <code>regenerate()</code>, acrescente uma linha. O papel vem do <strong>banco</strong>, nunca do formulário:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js · POST /login</span>
+    <pre><code class="language-javascript">req.session.usuarioId = usuario.id;
+req.session.usuarioEmail = usuario.email;
+req.session.papel = usuario.papel;   // nível de acesso vem do BANCO
+res.redirect("/agentes");</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p class="hint">Teste: logado antes desta mudança, a sessão antiga não tem <code>papel</code>. Faça logout e login de novo.</p>
+<details>
+    <summary>🤔 E se o comandante rebaixar alguém que está logado?</summary>
+    <p>A sessão continua dizendo <code>papel: "comandante"</code> até expirar ou até o logout. Esse é o problema da <strong>permissão desatualizada</strong> (<em>stale privilege</em>). Duas saídas: (1) reler o papel do banco a cada requisição, que custa uma consulta a mais; (2) destruir as sessões do usuário quando o papel muda, o que exige um store persistente como <code>connect-pg-simple</code>. Com JWT o problema é pior: o token vale até expirar e não dá para "editar" o que já foi emitido.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 3</span>
+<h2>A matriz de permissões (RBAC)</h2>
+
+<p>Em vez de espalhar <code>if (papel === "comandante")</code> pelo código, centralizamos as regras numa tabela. Coloque <strong>antes</strong> do middleware que preenche o <code>res.locals</code>:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js</span>
+    <pre><code class="language-javascript">// Matriz de permissões (RBAC): cada papel recebe uma lista de ações.
+// O que não está na lista é PROIBIDO (deny by default).
+const PERMISSOES = {
+    agente: [
+        "agente:criar",
+        "missao:criar",
+        "missao:atualizar"
+    ],
+    comandante: [
+        "agente:criar",
+        "agente:aposentar",
+        "missao:criar",
+        "missao:atualizar",
+        "missao:excluir"
+    ]
+};
+
+function temPermissao(papel, permissao) {
+    const lista = PERMISSOES[papel] || [];   // papel desconhecido = nenhuma permissão
+    return lista.includes(permissao);
+}</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="diagram">             agente:criar  agente:aposentar  missao:criar  missao:atualizar  missao:excluir 
+agente            ✔               ✘               ✔               ✔                ✘        
+comandante        ✔               ✔               ✔               ✔                ✔        </div>
+<details>
+    <summary>💡 Por que checar a permissão e não o papel?</summary>
+    <p>Imagine que surge o papel <code>analista</code>, que pode criar missões mas não excluir. Checando papéis, você teria de caçar todos os <code>if</code> do projeto. Checando permissões, basta adicionar uma linha na matriz. Rotas perguntam "pode <code>missao:excluir</code>?", não "é comandante?".</p>
+</details>
+<details>
+    <summary>💡 O formato <code>recurso:acao</code></summary>
+    <p>É uma convenção comum, inspirada nos <em>scopes</em> do OAuth (o GitHub usa <code>repo:status</code>, <code>read:user</code>). Facilita ler, filtrar e, no futuro, guardar as permissões numa tabela do banco.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 4</span>
+<h2>Fábrica de middlewares: requirePermissao</h2>
+
+<p>O <code>requireLogin</code> é um middleware fixo. Agora precisamos de um middleware <em>configurável</em>: uma função que <strong>recebe a permissão e devolve um middleware</strong>. Coloque logo abaixo do <code>requireLogin</code>:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js</span>
+    <pre><code class="language-javascript">// Fábrica de middlewares: requirePermissao("missao:excluir") devolve
+// um middleware que barra quem não tem aquela permissão → 403
+function requirePermissao(permissao) {
+    return (req, res, next) =&gt; {
+        if (!temPermissao(req.session.papel, permissao)) {
+            return res.status(403).send("Acesso negado: seu nível de acesso não permite esta ação.");
+        }
+        next();
+    };
+}</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><div class="diagram">requisição ─▶ session() ─▶ requireLogin ─▶ requirePermissao("missao:excluir") ─▶ handler
+                               │                      │
+                               └─ sem sessão? 401     └─ sem permissão? 403</div>
+<details>
+    <summary>💡 Como a função interna "lembra" da permissão?</summary>
+    <p>É uma <strong>closure</strong>: a função devolvida guarda acesso às variáveis da função que a criou, mesmo depois que ela terminou. Cada chamada <code>requirePermissao("x")</code> cria um middleware novo com o seu próprio <code>"x"</code> guardado. O <code>express.static("public")</code> e o <code>session({...})</code> que vocês já usam funcionam assim.</p>
+</details>
+<details>
+    <summary>⚠️ A ordem importa</summary>
+    <p><code>requireLogin</code> vem antes. Sem ele, um visitante sem sessão chegaria ao <code>requirePermissao</code> e receberia 403 em vez de 401, e o front não saberia que deveria mandar para o login.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 5</span>
+<h2>Proteger as rotas por permissão</h2>
+
+<p>Acrescente o <code>requirePermissao</code> depois do <code>requireLogin</code> em cada rota que altera dados:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js</span>
+    <pre><code class="language-javascript">app.post("/agentes", requireLogin, requirePermissao("agente:criar"), async (req, res) =&gt; { /* ... */ });
+app.post("/agentes/:id/missoes", requireLogin, requirePermissao("missao:criar"), async (req, res) =&gt; { /* ... */ });
+app.put("/missoes/:id", requireLogin, requirePermissao("missao:atualizar"), async (req, res) =&gt; { /* ... */ });
+app.delete("/missoes/:id", requireLogin, requirePermissao("missao:excluir"), async (req, res) =&gt; { /* ... */ });</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>Reescreva o DELETE de missão para não depender do <code>agente_id</code> do formulário, e crie a rota de <strong>aposentar agente</strong>, exclusiva do comandante:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js</span>
+    <pre><code class="language-javascript">// Deleta missão (DELETE) — só comandante
+app.delete("/missoes/:id", requireLogin, requirePermissao("missao:excluir"), async (req, res) =&gt; {
+    const missaoId = Number(req.params.id);
+
+    try {
+        const result = await pool.query(
+            "DELETE FROM missoes WHERE id = $1 RETURNING agente_id",
+            [missaoId]
+        );
+        if (result.rowCount === 0) return res.status(404).send("Missão não encontrada.");
+
+        res.redirect(`/agentes/${result.rows[0].agente_id}`);
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao excluir missão.");
+    }
+});
+
+// Aposenta (exclui) um agente — só comandante
+app.delete("/agentes/:id", requireLogin, requirePermissao("agente:aposentar"), async (req, res) =&gt; {
+    const id = Number(req.params.id);
+
+    try {
+        const result = await pool.query("DELETE FROM agentes WHERE id = $1", [id]);
+        if (result.rowCount === 0) return res.status(404).send("Agente não encontrado.");
+        res.redirect("/agentes");
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao aposentar agente.");
+    }
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>💡 O que o <code>RETURNING</code> faz?</summary>
+    <p>Faz o <code>DELETE</code> devolver colunas das linhas apagadas, como se fosse um <code>SELECT</code>. Assim descobrimos para qual agente redirecionar sem confiar no formulário e sem uma consulta extra. E o <code>rowCount === 0</code> nos dá o 404 de graça.</p>
+</details>
+<p class="hint">Teste: refaça o experimento do console logado como <code>fofucho@agencia.com</code> / <code>123456</code>. Agora o status é <strong>403</strong>.</p>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip chip-danger">Conceito · Ataques</span>
+<h2>IDOR: a ação é permitida, o objeto não</h2>
+
+<p>Fofucho tem a permissão <code>missao:atualizar</code>. O RBAC deixa passar. Mas olhe a URL:</p>
+<div class="diagram">PUT /missoes/1   ← missão do Fofucho        ✔ deveria passar
+PUT /missoes/2   ← missão do Bolinha        ✘ deveria barrar… mas o RBAC deixa passar!
+                  └── basta trocar o número na URL</div>
+<p>Isso se chama <strong>IDOR</strong> (<em>Insecure Direct Object Reference</em>): a aplicação usa o ID enviado pelo cliente sem conferir se aquele objeto pertence a ele. Em APIs, o OWASP chama de <strong>BOLA</strong> (<em>Broken Object Level Authorization</em>), o risco número 1 do OWASP API Security Top 10.</p>
+<div class="card-grid">
+    <div class="card"><strong>❌ Pergunta incompleta</strong>"O papel <em>agente</em> pode atualizar missões?" → sim</div>
+    <div class="card"><strong>✅ Pergunta completa</strong>"O <em>Fofucho</em> pode atualizar a <em>missão 2</em>?" → só se o agente dela foi recrutado por ele</div>
+</div>
+<details>
+    <summary>💡 IDs aleatórios (UUID) resolvem?</summary>
+    <p>Dificultam adivinhar, mas não resolvem: IDs vazam em links, logs, e-mails e respostas da API. Esconder o ID é obscuridade; a correção é <strong>conferir o dono no servidor</strong>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 6</span>
+<h2>Dono do recurso: quem recrutou o agente</h2>
+
+<p>Uma função de política que responde à pergunta completa. Coloque junto da matriz de permissões:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js</span>
+    <pre><code class="language-javascript">// Dono do recurso (ownership): o comandante mexe em tudo;
+// o agente só mexe nos hamsters que ele mesmo recrutou.
+function podeGerenciarAgente(sessao, agente) {
+    if (sessao.papel === "comandante") return true;
+    return agente.criado_por === sessao.usuarioId;
+}</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>Ao cadastrar um agente, o dono é quem está logado. Altere o <code>INSERT</code> do <code>POST /agentes</code>:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js · POST /agentes</span>
+    <pre><code class="language-javascript">// O dono vem da SESSÃO, nunca do formulário
+await pool.query(
+    "INSERT INTO agentes (nome, codinome, criado_por) VALUES ($1, $2, $3)",
+    [nome.trim(), codinome ? codinome.trim() : null, req.session.usuarioId]
+);</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>🤔 Aqui aparece <code>papel === "comandante"</code>. Não era para evitar isso?</summary>
+    <p>Boa observação. Numa versão maior, a regra seria uma permissão como <code>agente:gerenciar_todos</code> na matriz. Mantivemos a comparação direta para a função caber num slide; refatorar é um dos desafios.</p>
+</details>
+<details>
+    <summary>💡 Por que <code>===</code> funciona entre <code>criado_por</code> e <code>usuarioId</code>?</summary>
+    <p>O driver <code>pg</code> devolve colunas <code>INTEGER</code> como <code>number</code>, e o <code>usuarioId</code> da sessão também é <code>number</code>. Se um deles fosse string, <code>2 === "2"</code> daria <code>false</code> e ninguém conseguiria editar nada. Ainda bem que o erro seria "negar", e não "liberar": falhar fechado.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 7</span>
+<h2>Conferir o dono antes de mexer na missão</h2>
+
+<p>A missão não tem dono direto: o dono é quem recrutou o agente dela. Um <code>JOIN</code> traz as duas informações numa consulta só:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js</span>
+    <pre><code class="language-javascript">// Busca a missão JUNTO com o dono do agente dela (uma consulta só)
+async function buscarMissaoComDono(missaoId) {
+    const result = await pool.query(
+        `SELECT m.id, m.agente_id, a.criado_por
+           FROM missoes m
+           JOIN agentes a ON a.id = m.agente_id
+          WHERE m.id = $1`,
+        [missaoId]
+    );
+    return result.rows[0];
+}
+
+// Atualiza status da missão (UPDATE) (requer login + permissão + ser dono)
+app.put("/missoes/:id", requireLogin, requirePermissao("missao:atualizar"), async (req, res) =&gt; {
+    const missaoId = Number(req.params.id);
+    const { status } = req.body;
+
+    if (!status || !status.trim()) {
+        return res.status(400).send("O campo 'status' é obrigatório.");
+    }
+
+    try {
+        const missao = await buscarMissaoComDono(missaoId);
+        if (!missao) return res.status(404).send("Missão não encontrada.");
+
+        // agente_id e criado_por vêm do BANCO, não do formulário
+        if (!podeGerenciarAgente(req.session, { criado_por: missao.criado_por })) {
+            return res.status(403).send("Acesso negado: esta missão não é de um agente seu.");
+        }
+
+        await pool.query("UPDATE missoes SET status = $1 WHERE id = $2", [status.trim(), missaoId]);
+        res.redirect(`/agentes/${missao.agente_id}`);
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao atualizar missão.");
+    }
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>No <code>POST /agentes/:id/missoes</code>, a busca do agente já existe. Peça também o <code>criado_por</code> e confira:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js · POST /agentes/:id/missoes</span>
+    <pre><code class="language-javascript">const agenteResult = await pool.query(
+    "SELECT id, criado_por FROM agentes WHERE id = $1",
+    [agenteId]
+);
+const agente = agenteResult.rows[0];
+if (!agente) return res.status(404).send("Agente não encontrado.");
+
+if (!podeGerenciarAgente(req.session, agente)) {
+    return res.status(403).send("Acesso negado: este agente não foi recrutado por você.");
+}</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>💡 Por que buscar antes de atualizar, e não <code>UPDATE ... WHERE id = $1 AND dono = $2</code>?</summary>
+    <p>Também funciona, e é até mais rápido! Se <code>rowCount</code> for 0, nada foi alterado. A desvantagem: você não sabe se foi porque a missão não existe (404) ou porque não é sua (403). Buscar antes deixa a resposta mais clara para o aluno e para o front-end.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip chip-danger">Conceito · Ataques</span>
+<h2>Nunca confie no cliente: mass assignment</h2>
+
+<p>Tudo que chega em <code>req.body</code>, <code>req.params</code> e <code>req.query</code> pode ser alterado pelo usuário, inclusive campos <code>hidden</code>. Veja este cadastro "prático":</p>
+<div class="code-block">
+    <span class="code-label">❌ exemplo vulnerável · NÃO copie</span>
+    <pre><code class="language-javascript">// Grava qualquer campo que vier no formulário...
+const campos = Object.keys(req.body);           // ["email", "senha", "papel"] 😱
+const valores = Object.values(req.body);
+await pool.query(
+    `INSERT INTO usuarios (${campos.join(",")}) VALUES (...)`, valores
+);</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>Basta o atacante acrescentar um campo ao formulário pelo DevTools: <code>papel=comandante</code>. Isso é <strong>mass assignment</strong>: o servidor atribui em massa campos que nunca deveriam vir do cliente.</p>
+<p><strong>Experimento:</strong> nosso cadastro escolhe os campos um a um (<code>email</code> e <code>senha</code>), então o ataque deve falhar. Confirme:</p>
+<div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">curl -i -X POST http://localhost:3000/usuarios -d "email=espiao@agencia.com&amp;senha=123456&amp;papel=comandante"
+docker exec -it agencia_hamsters_db psql -U postgres -d agencia_hamsters -c "SELECT email, papel FROM usuarios;"</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="card-grid">
+    <div class="card"><strong>🧾 Lista do que entra</strong>Desestruture só os campos esperados: <code>const { email, senha } = req.body</code>. Nunca <code>INSERT</code> com o <code>body</code> inteiro.</div>
+    <div class="card"><strong>🪪 Identidade vem da sessão</strong><code>criado_por</code>, <code>usuarioId</code> e <code>papel</code> saem de <code>req.session</code>, nunca de um campo do formulário.</div>
+</div>
+<p class="hint">Por isso também removemos o <code>&lt;input type="hidden" name="agente_id"&gt;</code> dos formulários de missão no próximo passo.</p>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 8</span>
+<h2>Views: mostrar só o que o usuário pode usar</h2>
+
+<p>Publique o papel e uma função <code>pode()</code> para todas as views, no middleware que já preenche o <code>res.locals</code>:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js</span>
+    <pre><code class="language-javascript">app.use((req, res, next) =&gt; {
+    res.locals.usuarioEmail = req.session.usuarioEmail || null;
+    res.locals.usuarioPapel = req.session.papel || null;
+    res.locals.pode = (permissao) =&gt; temPermissao(req.session.papel, permissao);
+    next();
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>No <code>GET /agentes/:id</code>, calcule se o usuário é dono e envie para a view:</p>
+<div class="code-block">
+    <span class="code-label">src/index.js · GET /agentes/:id</span>
+    <pre><code class="language-javascript">// A view só decide o que MOSTRAR; quem decide o que PODE é a rota
+const podeGerenciar = req.session.usuarioId
+    ? podeGerenciarAgente(req.session, agente)
+    : false;
+
+res.render("agente", { agente, missoes: missoesResult.rows, podeGerenciar });</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>Nas views, troque as condições <code>if (usuarioEmail)</code> pelas permissões:</p>
+<div class="code-block">
+    <span class="code-label">src/views/agente.ejs (trechos)</span>
+    <pre><code class="language-html">&lt;%# botão novo, logo abaixo do codinome %&gt;
+&lt;% if (pode("agente:aposentar")) { %&gt;
+    &lt;form action="/agentes/&lt;%= agente.id %&gt;?_method=DELETE" method="POST"&gt;
+        &lt;button type="submit" class="btn-danger"
+            onclick="return confirm('Aposentar este agente e apagar suas missões?')"&gt;Aposentar agente&lt;/button&gt;
+    &lt;/form&gt;
+&lt;% } %&gt;
+
+&lt;%# checkbox (PUT): remova o input hidden agente_id %&gt;
+&lt;% if (podeGerenciar &amp;&amp; pode("missao:atualizar")) { %&gt; ... &lt;% } %&gt;
+
+&lt;%# botão Excluir (DELETE): remova o input hidden agente_id %&gt;
+&lt;% if (pode("missao:excluir")) { %&gt; ... &lt;% } %&gt;
+
+&lt;%# formulário de nova missão %&gt;
+&lt;% if (podeGerenciar &amp;&amp; pode("missao:criar")) { %&gt;
+    ... (formulário que já existia) ...
+&lt;% } else if (usuarioEmail) { %&gt;
+    &lt;p class="hint"&gt;🔒 Somente quem recrutou este agente (ou um comandante) pode gerenciar as missões dele.&lt;/p&gt;
+&lt;% } %&gt;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><div class="code-block">
+    <span class="code-label">src/views/agentes.ejs</span>
+    <pre><code class="language-html">&lt;% if (pode("agente:criar")) { %&gt;
+    &lt;h2&gt;Cadastrar Novo Agente&lt;/h2&gt;
+    ... (formulário que já existia) ...
+&lt;% } %&gt;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><div class="code-block">
+    <span class="code-label">src/views/partials/usuario.ejs · mostrar o papel</span>
+    <pre><code class="language-html">Logado como &lt;strong&gt;&lt;%= usuarioEmail %&gt;&lt;/strong&gt;
+&lt;span class="badge badge-&lt;%= usuarioPapel %&gt;"&gt;&lt;%= usuarioPapel %&gt;&lt;/span&gt; —</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><div class="code-block">
+    <span class="code-label">public/css/style.css</span>
+    <pre><code class="language-css">.badge-comandante { background: #c0392b; color: #fff; }
+.badge-agente { background: #2c7be5; color: #fff; }
+.hint { color: #666; font-size: .9rem; }</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>🚨 Mesma regra de ouro da Parte 2</summary>
+    <p>Se você esquecer o <code>if</code> na view, o botão aparece, o usuário clica e leva 403: feio, mas seguro. Se você esquecer o middleware na rota, o botão some, mas qualquer <code>fetch</code> no console passa: bonito e inseguro. A view é a camada <em>menos</em> importante.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Testar</span>
+<h2>Testando tudo</h2>
+
+<p>Todos os usuários de teste usam a senha <code>123456</code>. Use uma janela anônima para cada um, ou faça logout entre os testes.</p>
+<ul class="checklist">
+    <li><strong>Visitante:</strong> vê agentes e missões, sem nenhum formulário ou botão</li>
+    <li><strong>fofucho@agencia.com</strong> (agente): selo azul; em <code>/agentes/1</code> (Fofucho) marca e cria missões, mas não vê <em>Excluir</em> nem <em>Aposentar</em></li>
+    <li><strong>fofucho</strong> em <code>/agentes/2</code> (Bolinha): só vê o aviso 🔒</li>
+    <li><strong>fofucho</strong> cadastra o agente "Pipoca" e consegue gerenciar as missões dele</li>
+    <li><strong>comandante@agencia.com</strong>: selo vermelho; gerencia todos os agentes, exclui missões e aposenta agentes</li>
+    <li>Aposentar um agente apaga as missões dele junto (<code>ON DELETE CASCADE</code>)</li>
+    <li>Cadastro com <code>papel=comandante</code> cria um usuário <code>agente</code></li>
+</ul>
+<details>
+    <summary>💡 Erro "pode is not a function" ou "usuarioPapel is not defined"?</summary>
+    <p>O middleware do <code>res.locals</code> precisa vir <strong>depois</strong> do <code>session()</code> e <strong>antes</strong> de todas as rotas. E a matriz <code>PERMISSOES</code> e a função <code>temPermissao</code> precisam estar declaradas antes dele.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip chip-danger">Testar · Invasão</span>
+<h2>Teste de invasão pelo console</h2>
+
+<p>Logado como <strong>fofucho@agencia.com</strong>, abra <kbd>F12</kbd> → Console e tente burlar as regras. Para cada linha, anote o status:</p>
+<div class="code-block">
+    <span class="code-label">console do navegador</span>
+    <pre><code class="language-javascript">// 1) Escalada VERTICAL: agente tentando excluir missão
+fetch("/missoes/1?_method=DELETE", { method: "POST" })
+    .then(r =&gt; console.log("excluir missão:", r.status));
+
+// 2) Escalada VERTICAL: agente tentando aposentar um agente
+fetch("/agentes/2?_method=DELETE", { method: "POST" })
+    .then(r =&gt; console.log("aposentar agente:", r.status));
+
+// 3) Escalada HORIZONTAL (IDOR): mexer na missão do Bolinha
+fetch("/missoes/2?_method=PUT", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "status=sabotada"
+}).then(r =&gt; console.log("missão do Bolinha:", r.status));
+
+// 4) Missão que não existe
+fetch("/missoes/999?_method=PUT", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "status=x"
+}).then(r =&gt; console.log("missão 999:", r.status));</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>✅ Resultados esperados</summary>
+    <p>1) <strong>403</strong> · 2) <strong>403</strong> · 3) <strong>403</strong> · 4) <strong>404</strong>. Depois faça logout e rode o item 1 de novo: agora é <strong>401</strong>. Se algum der 200, a rota correspondente está sem o middleware ou sem a checagem de dono.</p>
+</details>
+<details>
+    <summary>💡 Por que o <code>fetch</code> consegue mandar o cookie?</summary>
+    <p>O script roda na mesma origem (<code>localhost:3000</code>), então o navegador anexa o <code>connect.sid</code> automaticamente, mesmo com <code>httpOnly</code>. É exatamente o que um script XSS faria. Por isso a autorização precisa estar no servidor.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Onde mora cada regra</h2>
+
+<p>Defesa em profundidade, camada por camada, no projeto que acabamos de construir:</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Camada</th><th>O que faz aqui</th><th>Se falhar…</th><th>Papel na segurança</th></tr></thead>
+    <tbody>
+        <tr><td><strong>View (EJS)</strong></td><td><code>pode()</code> e <code>podeGerenciar</code> escondem botões</td><td>Botão aparece e leva 403</td><td class="warn">Usabilidade</td></tr>
+        <tr><td><strong>Middleware</strong></td><td><code>requireLogin</code> (401) e <code>requirePermissao</code> (403)</td><td>Escalada vertical</td><td class="good">Essencial</td></tr>
+        <tr><td><strong>Rota</strong></td><td>Busca o registro e chama <code>podeGerenciarAgente</code></td><td>IDOR / escalada horizontal</td><td class="good">Essencial</td></tr>
+        <tr><td><strong>Banco</strong></td><td><code>CHECK</code> no papel, <code>DEFAULT 'agente'</code>, <code>FOREIGN KEY</code></td><td>Dados inválidos gravados</td><td class="good">Última barreira</td></tr>
+    </tbody>
+</table>
+</div>
+<details>
+    <summary>💡 O banco também pode fazer autorização: Row Level Security</summary>
+    <p>O PostgreSQL permite políticas por linha. Com elas, mesmo uma consulta <code>SELECT * FROM agentes</code> esquecida no Node só devolve os registros permitidos:</p>
+    <pre><code class="language-sql">ALTER TABLE agentes ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY dono_ou_comandante ON agentes
+    USING (criado_por = current_setting('app.usuario_id')::int
+           OR current_setting('app.papel') = 'comandante');
+
+-- a cada requisição, o Node informa quem está logado:
+-- SET app.usuario_id = '2'; SET app.papel = 'agente';</code></pre>
+    <p>Detalhe importante: o dono da tabela e os superusuários (como o <code>postgres</code> do nosso Docker) ignoram as políticas. A aplicação precisaria conectar com outro usuário do banco. Supabase usa esse modelo como principal forma de autorização.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Autorização além do nosso Express</h2>
+
+<p>Os mesmos conceitos aparecem em outras peças da web que vocês vão encontrar:</p>
+<div class="card-grid">
+    <div class="card"><strong>🔑 OAuth 2.0 e scopes</strong>"Entrar com GitHub" é <em>autorização delegada</em>: você autoriza um app a agir em seu nome, só dentro dos <em>scopes</em> pedidos (ex.: <code>read:user</code>, mas não <code>repo</code>). O app nunca vê sua senha.</div>
+    <div class="card"><strong>🎫 JWT e claims</strong>O token pode carregar o papel (<code>"role": "comandante"</code>). A assinatura impede alterar, mas <strong>não esconde</strong>: qualquer um decodifica o conteúdo em jwt.io. E o papel vale até o token expirar.</div>
+    <div class="card"><strong>🌐 CORS não é autorização</strong>O CORS diz ao <em>navegador</em> quais sites podem ler a resposta. Um <code>curl</code> ou um servidor ignora o CORS completamente. Ele nunca substitui o 401/403.</div>
+    <div class="card"><strong>🗝️ API keys com escopo</strong>Chaves para sistemas (não pessoas) também seguem o menor privilégio: uma chave "só leitura" para o painel público, outra com escrita para a integração.</div>
+    <div class="card"><strong>🔗 URLs assinadas</strong>Links temporários com assinatura (ex.: download de arquivo no S3 por 10 minutos). Quem tem o link tem a permissão, até ele expirar.</div>
+    <div class="card"><strong>📜 Policy as code</strong>Em sistemas grandes, as regras saem do código das rotas e vão para um motor de políticas (CASL no Node, OPA, Cedar). É a evolução da nossa matriz <code>PERMISSOES</code>.</div>
+</div>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Exercício</span>
+<h2>Qual código de status?</h2>
+
+<p>Responda antes de abrir. Considere o projeto como está agora.</p>
+<details><summary>1. Visitante sem login tenta <code>POST /agentes</code></summary><p><strong>401.</strong> O <code>requireLogin</code> barra antes de qualquer outra regra.</p></details>
+<details><summary>2. Fofucho tenta <code>DELETE /missoes/1</code> (missão do próprio agente dele)</summary><p><strong>403.</strong> Ser dono não basta: o papel <code>agente</code> não tem <code>missao:excluir</code>. RBAC e ownership são checagens independentes, e as duas precisam passar.</p></details>
+<details><summary>3. Fofucho tenta <code>PUT /missoes/2</code> (missão do Bolinha)</summary><p><strong>403.</strong> O RBAC deixa passar (<code>missao:atualizar</code>), mas a checagem de dono barra.</p></details>
+<details><summary>4. Comandante tenta <code>DELETE /agentes/77</code>, que não existe</summary><p><strong>404.</strong> Tem permissão, mas o <code>rowCount</code> foi 0.</p></details>
+<details><summary>5. Fofucho tenta <code>PUT /missoes/1</code> sem o campo <code>status</code></summary><p><strong>400.</strong> A validação acontece logo no início do handler, antes da busca no banco. Pergunta extra: faria diferença checar o dono antes da validação?</p></details>
+<details><summary>6. Imagine que o Bolinha era comandante. Ele está logado quando outro comandante o rebaixa para agente no banco. Em seguida, ele tenta excluir uma missão</summary><p><strong>Passa (302)!</strong> A sessão ainda diz <code>comandante</code>. É o problema da permissão desatualizada do Passo 2. Como você corrigiria?</p></details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Desafios</span>
+<h2>Vá além</h2>
+
+<div class="card-grid">
+    <div class="card"><strong>🎖️ Sala do Comando</strong>Página <code>/comando</code> (permissão <code>usuario:promover</code>) que lista os usuários e permite trocar o papel com <code>PATCH /usuarios/:id/papel</code>. O comandante não pode rebaixar a si mesmo.</div>
+    <div class="card"><strong>🔄 Papel sempre atualizado</strong>Resolva a questão 6 do exercício: um middleware que relê o papel do banco a cada requisição.</div>
+    <div class="card"><strong>📜 Diário de bordo</strong>Tabela <code>auditoria</code> (quem, o quê, quando, qual registro). Grave toda exclusão e toda tentativa negada com 403.</div>
+    <div class="card"><strong>🧮 Permissões no banco</strong>Troque a constante <code>PERMISSOES</code> pelas tabelas <code>papeis</code>, <code>permissoes</code> e <code>papel_permissao</code>. Crie o papel <code>analista</code> (só leitura) sem mexer nas rotas.</div>
+    <div class="card"><strong>🌙 Regra por atributo (ABAC)</strong>Missões com status <code>concluída</code> não podem mais ser alteradas por agentes, só pelo comandante.</div>
+    <div class="card"><strong>🤝 Separação de funções</strong>Missões "alto risco" só são aprovadas com o aval de <em>dois</em> comandantes diferentes.</div>
+    <div class="card"><strong>🧪 Testes automatizados</strong>Use <code>node:test</code> e <code>supertest</code> para verificar os status do slide anterior a cada mudança no código. Conta como bônus na A2!</div>
+    <div class="card"><strong>🪄 Página de erro</strong>Crie <code>erro.ejs</code> e troque os <code>res.send</code> de 401/403/404 por uma página amigável, mantendo o código de status.</div>
+</div>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner" style="text-align:center;">
+            <span class="step-chip chip-success">Conclusão</span>
+            <h2>Acesso concedido… só a quem pode 🐹🕶️</h2>
+            <p>A agência agora sabe não só quem é quem, mas também quem pode fazer o quê, e com quais registros.</p>
+            <ul class="checklist" style="text-align:left; display:inline-block;">
+                <li>Autenticação responde "quem é você?" (401); autorização responde "o que você pode?" (403)</li>
+                <li>RBAC: permissões dadas a papéis, numa matriz central, negando por padrão</li>
+                <li><code>requirePermissao</code> é uma fábrica de middlewares (closure)</li>
+                <li>Ownership: buscar o registro e conferir o dono evita IDOR / escalada horizontal</li>
+                <li>Identidade e papel vêm da sessão e do banco, nunca do formulário (mass assignment)</li>
+                <li>Esconder o botão é usabilidade; a segurança está no servidor e no banco</li>
+            </ul>
+        </div>
+    </section>
+
+</div>
+
+<div class="controls">
+    <button id="prevBtn">← Anterior</button>
+    <span id="counter">1 / 25</span>
+    <button id="nextBtn">Próximo →</button>
+</div>
+
+<script>
+    const slides = document.querySelectorAll('.slide');
+    const total = slides.length;
+    let current = 0;
+
+    const stepList = document.getElementById('stepList');
+    slides.forEach((slide, i) => {
+        const label = slide.querySelector('h1, h2')?.textContent.trim() || `Slide ${i + 1}`;
+        const li = document.createElement('li');
+        li.textContent = `${i + 1}. ${label}`;
+        li.addEventListener('click', () => { goTo(i); closeMenu(); });
+        stepList.appendChild(li);
+    });
+
+    function goTo(index) {
+        if (index < 0 || index >= total) return;
+        slides[current].classList.remove('active');
+        current = index;
+        slides[current].classList.add('active');
+        updateUI();
+    }
+    function next() { goTo(current + 1); }
+    function prev() { goTo(current - 1); }
+
+    function updateUI() {
+        document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+        document.getElementById('progressFill').style.width = `${((current + 1) / total) * 100}%`;
+        document.querySelectorAll('#stepList li').forEach((li, i) => {
+            li.classList.toggle('current', i === current);
+        });
+        document.getElementById('prevBtn').disabled = current === 0;
+        document.getElementById('nextBtn').disabled = current === total - 1;
+    }
+
+    document.getElementById('nextBtn').addEventListener('click', next);
+    document.getElementById('prevBtn').addEventListener('click', prev);
+
+    document.addEventListener('keydown', (e) => {
+        const menu = document.getElementById('stepMenu');
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+        else if (e.key === 'ArrowLeft') prev();
+        else if (e.key === 'Escape') menu.classList.remove('open');
+    });
+
+    function toggleMenu() { document.getElementById('stepMenu').classList.toggle('open'); }
+    document.getElementById('menuToggle').addEventListener('click', toggleMenu);
+    function closeMenu() { document.getElementById('stepMenu').classList.remove('open'); }
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const code = btn.parentElement.querySelector('code').innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                const original = btn.textContent;
+                btn.textContent = 'Copiado!';
+                setTimeout(() => btn.textContent = original, 1400);
+            });
+        });
+    });
+
+    if (window.hljs) hljs.highlightAll();
+    updateUI();
+</script>
+
+</body>
+</html>
