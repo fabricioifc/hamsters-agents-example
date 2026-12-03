@@ -157,3 +157,18 @@ hr {
   background-color: #edf2f7;
   color: #4a5568;
 }
+
+.badge-comandante {
+  background: #c0392b;
+  color: #fff;
+}
+
+.badge-agente {
+  background: #2c7be5;
+  color: #fff;
+}
+
+.hint {
+  color: #666;
+  font-size: 0.9rem;
+}
