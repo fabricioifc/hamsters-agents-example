@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutorial: Arquitetura MVC e Organização em Camadas</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/css.min.js"></script>
+<style>
+    :root {
+        --bg: #f7f5ef;
+        --bg-alt: #ffffff;
+        --card: #ffffff;
+        --accent: #a85f00;
+        --accent-2: #c0392b;
+        --text: #1f2333;
+        --text-dim: #5b6075;
+        --code-bg: #fafafa;
+        --border: #dde0ea;
+        --success: #1e7d3a;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0; padding: 0; height: 100%;
+        background: radial-gradient(circle at 20% -10%, #fff1d1 0%, var(--bg) 55%);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+    }
+    .progress-bar {
+        position: fixed; top: 0; left: 0; width: 100%; height: 5px;
+        background: var(--border); z-index: 50;
+    }
+    .progress-fill {
+        height: 100%; width: 3.4%;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        transition: width .35s ease;
+    }
+    .menu-toggle {
+        position: fixed; top: 16px; left: 16px; z-index: 60;
+        background: var(--card); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: .9rem;
+    }
+    .menu-toggle:hover { border-color: var(--accent); }
+    .step-menu {
+        position: fixed; top: 0; left: -320px; width: 300px; height: 100%;
+        background: var(--bg-alt); border-right: 1px solid var(--border);
+        z-index: 55; transition: left .3s ease; padding: 70px 0 20px;
+        overflow-y: auto;
+    }
+    .step-menu.open { left: 0; }
+    .step-menu h3 { padding: 0 20px; color: var(--text-dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
+    .step-menu ul { list-style: none; margin: 0; padding: 0; }
+    .step-menu li {
+        padding: 10px 20px; cursor: pointer; font-size: .88rem; color: var(--text-dim);
+        border-left: 3px solid transparent;
+    }
+    .step-menu li:hover { background: rgba(168,95,0,0.08); color: var(--text); }
+    .step-menu li.current { border-left-color: var(--accent); color: var(--accent); background: rgba(168,95,0,0.1); }
+    .deck { position: relative; width: 100%; height: 100vh; }
+    .slide {
+        position: absolute; inset: 0; display: none;
+        flex-direction: column; align-items: center; justify-content: center;
+        padding: 90px 8vw 110px;
+        opacity: 0; transform: translateY(12px);
+        transition: opacity .3s ease, transform .3s ease;
+    }
+    .slide.active { display: flex; opacity: 1; transform: translateY(0); }
+    .slide-inner { max-width: 920px; width: 100%; max-height: 100%; overflow-y: auto; padding-right: 6px; }
+    .step-chip {
+        display: inline-block; background: rgba(168,95,0,.12); color: var(--accent);
+        border: 1px solid rgba(168,95,0,.4); border-radius: 999px;
+        padding: 4px 14px; font-size: .78rem; font-weight: 600; letter-spacing: .05em;
+        text-transform: uppercase; margin-bottom: 14px;
+    }
+    .chip-danger { background: rgba(192,57,43,.12); color: var(--accent-2); border-color: rgba(192,57,43,.4); }
+    .chip-success { background: rgba(30,125,58,.12); color: var(--success); border-color: rgba(30,125,58,.4); }
+    h1 { font-size: 2.6rem; margin: 0 0 10px; }
+    h2 { font-size: 1.9rem; margin: 0 0 18px; line-height: 1.25; }
+    p, li { font-size: 1.05rem; line-height: 1.55; color: var(--text); }
+    .subtitle { color: var(--text-dim); font-size: 1.15rem; margin-bottom: 6px; }
+    .title-slide h1 { font-size: 3.2rem; }
+    .title-slide .emoji { font-size: 4rem; margin-bottom: 10px; }
+    .card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
+    .card {
+        background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+        padding: 16px 18px;
+    }
+    .card > strong:first-child { color: var(--accent); display: block; margin-bottom: 4px; }
+    pre {
+        background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+        padding: 14px 16px; overflow-x: auto; margin: 14px 0 6px; position: relative;
+        font-size: .86rem;
+    }
+    pre code { font-family: "Cascadia Code", Consolas, "Courier New", monospace; }
+    .code-block { position: relative; }
+    .code-label {
+        position: absolute; top: -11px; left: 14px; background: var(--accent); color: #ffffff;
+        font-size: .68rem; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+        text-transform: uppercase; letter-spacing: .04em; z-index: 2;
+    }
+    .copy-btn {
+        position: absolute; top: 8px; right: 8px; background: var(--border); color: var(--text-dim);
+        border: none; border-radius: 6px; padding: 5px 10px; font-size: .72rem; cursor: pointer;
+        z-index: 2;
+    }
+    .copy-btn:hover { background: var(--accent); color: #ffffff; }
+    details {
+        background: rgba(168,95,0,.06); border: 1px solid rgba(168,95,0,.25);
+        border-radius: 10px; padding: 10px 16px; margin-top: 14px;
+    }
+    details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+    details p { margin: 10px 0 2px; color: var(--text-dim); font-size: .95rem; }
+    .diagram {
+        background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+        padding: 16px; font-family: Consolas, monospace; font-size: .85rem; white-space: pre;
+        color: var(--success); overflow-x: auto;
+    }
+    .table-wrap { overflow-x: auto; margin: 14px 0 6px; }
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: .88rem; background: var(--card); }
+    .cmp-table th, .cmp-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .cmp-table th { color: var(--text-dim); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; }
+    .cmp-table td.bad { color: var(--accent-2); font-weight: 600; }
+    .cmp-table td.warn { color: var(--accent); font-weight: 600; }
+    .cmp-table td.good { color: var(--success); font-weight: 600; }
+    .checklist { list-style: none; padding: 0; margin-top: 16px; }
+    .checklist li { padding: 8px 0 8px 30px; position: relative; border-bottom: 1px dashed var(--border); }
+    .checklist li::before { content: "✓"; position: absolute; left: 0; color: var(--success); font-weight: 700; }
+    .controls {
+        position: fixed; bottom: 0; left: 0; width: 100%; z-index: 55;
+        display: flex; align-items: center; justify-content: center; gap: 16px;
+        padding: 16px; background: linear-gradient(0deg, var(--bg) 60%, transparent);
+    }
+    .controls button {
+        background: var(--card); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 10px 18px; cursor: pointer; font-size: .92rem;
+    }
+    .controls button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .controls button:disabled { opacity: .35; cursor: default; }
+    #counter { color: var(--text-dim); font-size: .9rem; min-width: 60px; text-align: center; }
+    .hint { color: var(--text-dim); font-size: .82rem; margin-top: 10px; }
+    kbd {
+        background: var(--border); border-radius: 4px; padding: 1px 6px; font-size: .8rem;
+        border-bottom: 2px solid #b8bccb;
+    }
+    a { color: var(--accent); }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+    .chip-info { background: rgba(44,123,229,.12); color: #2c7be5; border-color: rgba(44,123,229,.4); }
+    .card-grid.three { grid-template-columns: repeat(3, 1fr); }
+    .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:1px 8px; border-radius:999px; margin-left:4px; vertical-align:middle; }
+    .tag-401 { background:#fff3cd; color:#8a6100; }
+    .tag-403 { background:#fde2e0; color:#c0392b; }
+    .tag-404 { background:#e8eaf0; color:#5b6075; }
+    @media (max-width: 760px) { .card-grid, .card-grid.three { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<button class="menu-toggle" id="menuToggle">☰ Passos</button>
+
+<nav class="step-menu" id="stepMenu">
+    <h3>Índice do tutorial</h3>
+    <ul id="stepList"></ul>
+</nav>
+
+<div class="deck" id="deck">
+
+    <section class="slide active title-slide">
+        <div class="slide-inner" style="text-align:center;">
+            <div class="emoji">🐹🗂️🏗️</div>
+            <h1>Operação Arquivo Organizado</h1>
+            <p class="subtitle">Arquitetura MVC e organização em camadas na Agência de Hamsters Espiões</p>
+            <p class="hint">Parte 4 · Use <kbd>←</kbd> <kbd>→</kbd> ou os botões abaixo para navegar · <kbd>☰ Passos</kbd> abre o índice</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Visão geral</span>
+<h2>O que vamos construir</h2>
+<p>Nas Partes 1 a 3 a agência ganhou banco de dados, login e níveis de acesso. Tudo isso mora em um único <code>src/index.js</code> com <strong>410 linhas</strong>. Hoje não vamos criar nenhuma funcionalidade nova: vamos <strong>reorganizar</strong> o código para que cada arquivo tenha um único trabalho.</p>
+<div class="card-grid">
+    <div class="card"><strong>🧱 Padrão MVC</strong>Model (dados), View (telas) e Controller (fluxo da requisição), cada um na sua pasta</div>
+    <div class="card"><strong>🛣️ Rotas e middlewares separados</strong>As rotas viram um índice legível da aplicação; <code>requireLogin</code>, CSRF e afins ganham arquivos próprios</div>
+    <div class="card"><strong>🧯 Erros em um lugar só</strong>O Express 5 encaminha erros de funções <code>async</code> para um middleware central. Adeus, 10 blocos <code>try/catch</code></div>
+    <div class="card"><strong>🧠 Camada de service</strong>A regra "só o dono mexe na missão" sai do controller e vai para um lugar que não conhece HTTP</div>
+</div>
+<p class="hint">Ponto de partida: o projeto da Parte 3 (RBAC, dono do recurso e token CSRF funcionando). Regra do dia: <strong>o comportamento não pode mudar</strong>. Mesmas telas, mesmos códigos de status.</p>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Refatorar: mudar a estrutura, não o comportamento</h2>
+<p><strong>Refatoração</strong> é alterar a estrutura interna do código sem alterar o que ele faz para quem usa. O usuário da agência não deve perceber nenhuma diferença; quem percebe é o próximo programador que abrir o projeto.</p>
+<div class="card-grid">
+    <div class="card"><strong>👣 Passos pequenos</strong>Mover um pedaço, rodar, conferir. Se quebrar, você sabe exatamente o que causou.</div>
+    <div class="card"><strong>🧪 Testar a cada passo</strong>Os mesmos testes de antes devem passar depois. No fim do tutorial há um roteiro com os status esperados.</div>
+    <div class="card"><strong>💾 Um commit por passo</strong><code>git commit -m "Passo 3: middlewares em arquivos próprios"</code>. Errou? <code>git restore</code> e tente de novo.</div>
+    <div class="card"><strong>🚫 Nada de funcionalidade nova</strong>Viu um bug ou uma melhoria? Anote e faça <em>depois</em>. Misturar as duas coisas impede saber o que quebrou.</div>
+</div>
+<details>
+    <summary>🤔 Por que não organizamos assim desde a Parte 1?</summary>
+    <p>Porque com 40 linhas a estrutura em pastas seria só burocracia. Arquitetura é uma resposta a uma dor, e a dor aparece agora: 14 rotas, 3 tabelas, autenticação, autorização e CSRF no mesmo arquivo. Organizar antes da hora tem nome: <em>overengineering</em>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Padrão de projeto × padrão arquitetural</h2>
+<p>Os dois são "soluções conhecidas para problemas recorrentes", mas em escalas diferentes.</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th></th><th>Padrão de projeto</th><th>Padrão arquitetural</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Escala</strong></td><td>Algumas funções ou classes</td><td>O sistema inteiro</td></tr>
+        <tr><td><strong>Pergunta</strong></td><td>Como resolvo <em>este</em> problema pontual?</td><td>Onde cada coisa mora e quem pode chamar quem?</td></tr>
+        <tr><td><strong>Exemplos</strong></td><td>Singleton, Factory, Observer, Strategy (catálogo GoF)</td><td>MVC, camadas, Hexagonal, Clean Architecture, microsserviços</td></tr>
+        <tr><td><strong>Na agência</strong></td><td><code>requirePermissao("x")</code> é uma <em>fábrica</em> de middlewares (Parte 3)</td><td class="good">✔ MVC + service: o que faremos hoje</td></tr>
+    </tbody>
+</table>
+</div>
+<details>
+    <summary>💡 O Node já usa padrões de projeto sem você perceber</summary>
+    <p>O <code>require</code> guarda cada módulo em cache: todo arquivo que faz <code>require("./data/db")</code> recebe o <strong>mesmo</strong> <code>pool</code>, um Singleton de graça. E a fila de middlewares do Express (<code>next()</code>) é o padrão <em>Chain of Responsibility</em>: cada elo decide se resolve ou passa adiante.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Experimento · antes de mudar</span>
+<h2>O problema: um index.js que faz tudo</h2>
+<p>Abra o <code>src/index.js</code> da Parte 3 e veja quantos assuntos diferentes moram nele:</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Linhas</th><th>Assunto</th><th>Vai para</th></tr></thead>
+    <tbody>
+        <tr><td>1–60</td><td>Configuração do Express, sessão, logger, variáveis das views</td><td><code>app.js</code>, <code>config/</code>, <code>middlewares/</code></td></tr>
+        <tr><td>62–121</td><td>bcrypt, matriz de permissões, <code>requireLogin</code>, <code>requirePermissao</code>, dono</td><td><code>config/</code>, <code>middlewares/</code>, <code>controllers/</code></td></tr>
+        <tr><td>124–207</td><td>Cadastro, login, logout, token CSRF</td><td><code>authController</code>, <code>middlewares/csrf.js</code></td></tr>
+        <tr><td>209–391</td><td>Telas e ações de agentes e missões, com o SQL dentro das rotas</td><td><code>models/</code>, <code>controllers/</code>, <code>routes/</code></td></tr>
+        <tr><td>393–411</td><td>API JSON, contador de visitas, <code>app.listen</code></td><td><code>controllers/</code>, <code>index.js</code></td></tr>
+    </tbody>
+</table>
+</div>
+<p>Conte as repetições no terminal, na raiz do projeto:</p>
+<div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">grep -c "pool.query" src/index.js        # 13
+grep -c "try {" src/index.js             # 10
+grep -c "res.status(500)" src/index.js   # 12
+grep -c "Number.isInteger" src/index.js  # 5</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>🧪 Pergunta para pensar antes de seguir</summary>
+    <p>O comandante pede uma nova regra: <em>"missão concluída não pode mais ser alterada"</em>. Em quantos lugares do <code>index.js</code> você mexeria? E se amanhã existir também uma API JSON para o app mobile, a regra seria copiada para a rota da API? Guarde a resposta: ela volta no Passo 10.</p>
+</details>
+<details>
+    <summary>👀 E as views?</summary>
+    <p>O bloco "Logado como ... Sair" está copiado em <code>index.ejs</code>, <code>agentes.ejs</code> e <code>agente.ejs</code>. Mudar o botão "Sair" exige editar três arquivos. Isso também é falta de organização, só que no lado da View.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>MVC: três papéis</h2>
+<p>O MVC (Model–View–Controller) divide a aplicação em três papéis. Cada arquivo passa a ter <strong>um único motivo para mudar</strong>.</p>
+<div class="card-grid three">
+    <div class="card"><strong>🗄️ Model</strong>Os dados e o acesso a eles. Aqui mora o SQL.<br><br><em>Muda quando:</em> o banco muda.<br><em>Na agência:</em> <code>agenteModel.listar()</code></div>
+    <div class="card"><strong>🖼️ View</strong>A apresentação. Recebe dados prontos e gera HTML.<br><br><em>Muda quando:</em> a tela muda.<br><em>Na agência:</em> <code>agentes.ejs</code></div>
+    <div class="card"><strong>🎮 Controller</strong>Recebe a requisição, chama o model, escolhe a view ou o redirecionamento.<br><br><em>Muda quando:</em> o fluxo muda.<br><em>Na agência:</em> <code>agenteController.listar</code></div>
+</div>
+<div class="diagram" style="margin-top:14px;">  navegador ── GET /agentes ──▶ rota ──▶ CONTROLLER ── Agente.listar() ──▶ MODEL ──▶ PostgreSQL
+                                             │                                  │
+                                             │◀──────────── [ {Fofucho}, … ] ◀──┘
+                                             │
+                                             └── res.render("agentes", { agentes }) ──▶ VIEW ──▶ HTML</div>
+<details>
+    <summary>📜 Um pouco de história</summary>
+    <p>O MVC foi descrito por Trygve Reenskaug no fim dos anos 1970, para interfaces gráficas em Smalltalk, no Xerox PARC. Lá o Model avisava a View quando mudava. Na web o ciclo é outro: cada requisição atravessa as camadas uma vez e termina numa resposta. Rails, Laravel, Django, ASP.NET MVC e Spring MVC popularizaram essa versão "web" do padrão.</p>
+</details>
+<details>
+    <summary>🤔 E a API JSON? Ela não tem view…</summary>
+    <p>Tem: o JSON <em>é</em> a view. O <code>GET /api/agentes</code> usa o mesmo <code>Agente.listar()</code> e só troca <code>res.render(...)</code> por <code>res.json(...)</code>. Esse é um dos ganhos do MVC: o mesmo model serve a várias apresentações.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Regras de convivência entre as camadas</h2>
+<p>Separar em pastas não basta. O que torna a arquitetura útil são as <strong>regras sobre quem pode chamar quem</strong>.</p>
+<div class="diagram">   routes ──▶ middlewares ──▶ controllers ──▶ services ──▶ models ──▶ data/db.js ──▶ PostgreSQL
+                                   │
+                                   └──▶ views
+
+   As setas só apontam para a direita. Um model NUNCA faz require de um controller.</div>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Camada</th><th>Conhece <code>req</code> / <code>res</code>?</th><th>Escreve SQL?</th><th>Decide regras de negócio?</th><th>Gera HTML?</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Rota</strong></td><td class="warn">só monta a fila</td><td class="bad">não</td><td class="bad">não</td><td class="bad">não</td></tr>
+        <tr><td><strong>Middleware</strong></td><td class="good">sim</td><td class="bad">não</td><td class="warn">só barreiras gerais (login, papel)</td><td class="bad">não</td></tr>
+        <tr><td><strong>Controller</strong></td><td class="good">sim</td><td class="bad">não</td><td class="warn">o mínimo</td><td class="bad">não (chama a view)</td></tr>
+        <tr><td><strong>Service</strong></td><td class="bad">não</td><td class="bad">não</td><td class="good">sim</td><td class="bad">não</td></tr>
+        <tr><td><strong>Model</strong></td><td class="bad">não</td><td class="good">sim</td><td class="bad">não</td><td class="bad">não</td></tr>
+        <tr><td><strong>View</strong></td><td class="bad">não</td><td class="bad">não</td><td class="bad">não</td><td class="good">sim</td></tr>
+    </tbody>
+</table>
+</div>
+<details>
+    <summary>💡 Coesão alta, acoplamento baixo</summary>
+    <p><strong>Coesão</strong>: o que está num arquivo trata do mesmo assunto (todo SQL de missões em <code>missaoModel.js</code>). <strong>Acoplamento</strong>: o quanto um arquivo depende dos detalhes de outro. Se o controller não sabe SQL, trocar o PostgreSQL por outro banco mexe só nos models.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>A estrutura que vamos criar</h2>
+<p>Cada pasta corresponde a uma camada. As letras M, V e C mostram onde está o MVC "clássico"; o resto é infraestrutura que o Express pede.</p>
+<div class="diagram">src/
+├── index.js                 só liga o servidor
+├── app.js                   monta o Express: middlewares + rotas + erros
+├── config/
+│   ├── session.js           opções do express-session
+│   └── permissoes.js        matriz RBAC e regra do dono (Parte 3)
+├── data/
+│   ├── db.js                pool do PostgreSQL (não muda)
+│   └── schema.sql           (não muda)
+├── middlewares/
+│   ├── auth.js              requireLogin, requirePermissao
+│   ├── csrf.js              novoCsrfToken, verificarCsrf
+│   ├── locals.js            variáveis para todas as views
+│   ├── logger.js            GET /agentes no terminal
+│   └── erros.js             404 e 500 centralizados
+├── models/                  M  só SQL
+│   ├── usuarioModel.js
+│   ├── agenteModel.js
+│   └── missaoModel.js
+├── views/                   V  só apresentação (EJS)
+│   └── partials/cabecalho.ejs
+├── controllers/             C  recebe req, responde res
+│   ├── homeController.js
+│   ├── authController.js
+│   ├── agenteController.js
+│   └── missaoController.js
+├── routes/                  URL + verbo ──▶ middlewares ──▶ controller
+│   ├── index.js
+│   └── homeRoutes.js, authRoutes.js, agenteRoutes.js, missaoRoutes.js, apiRoutes.js
+├── services/                regras de negócio (Passo 10)
+│   └── missaoService.js
+└── utils/
+    └── ErroHttp.js          erro que carrega o status HTTP (Passo 10)</div>
+<p class="hint">Não precisa criar tudo agora: cada passo cria as pastas de que precisa. Depois de cada passo, <kbd>npm run dev</kbd> e teste a tela de agentes.</p>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 1</span>
+<h2>Separar o app do servidor</h2>
+<p>Primeiro movimento, o menor possível: o arquivo atual vira <code>app.js</code>, e um <code>index.js</code> novo só liga o servidor.</p>
+<div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">git mv src/index.js src/app.js</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/app.js · duas mudanças</span>
+    <pre><code class="language-javascript">// src/app.js — APAGUE a constante PORT do topo:
+// const PORT = Number(process.env.PORT) || 3000;
+
+// ...e troque o app.listen(...) do final do arquivo por:
+module.exports = app;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/index.js · arquivo novo</span>
+    <pre><code class="language-javascript">// src/index.js — ponto de entrada: só liga o servidor
+require("dotenv").config();
+const app = require("./app");
+
+const PORT = Number(process.env.PORT) || 3000;
+
+app.listen(PORT, () =&gt; {
+    console.log(`Servidor iniciado em http://localhost:${PORT}`);
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>Rode <kbd>npm run dev</kbd>: tudo deve funcionar igual. O <code>package.json</code> continua apontando para <code>src/index.js</code>.</p>
+<details>
+    <summary>🤔 Para que separar se o index.js ficou com 9 linhas?</summary>
+    <p>Porque montar a aplicação e abrir uma porta de rede são trabalhos diferentes. Com o <code>app</code> exportado, uma ferramenta de testes como o <code>supertest</code> faz <code>require("./app")</code> e dispara requisições sem ocupar a porta 3000. Fica como desafio no final.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 2</span>
+<h2>config/: sessão e regras de permissão</h2>
+<p>Configuração e regras da Parte 3 saem do <code>app.js</code>. Crie a pasta <code>src/config/</code> com dois arquivos:</p>
+<div class="code-block">
+    <span class="code-label">src/config/session.js</span>
+    <pre><code class="language-javascript">// src/config/session.js — opções do express-session
+if (!process.env.SESSION_SECRET) {
+    throw new Error("A variável SESSION_SECRET precisa estar configurada.");
+}
+
+module.exports = {
+    secret: process.env.SESSION_SECRET, // assina o cookie, evita adulteração
+    resave: false,                      // não salva sessão se não houver alterações
+    saveUninitialized: false,           // não cria sessão para quem não gravou nada nela
+    cookie: {
+        httpOnly: true,                                  // impede acesso via JavaScript (XSS)
+        secure: process.env.NODE_ENV === "production",   // exige HTTPS em produção
+        sameSite: "lax",                                 // dificulta CSRF
+        maxAge: 1000 * 60 * 60                           // 1 hora
+    }
+};</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/config/permissoes.js</span>
+    <pre><code class="language-javascript">// src/config/permissoes.js — regras de autorização (RBAC + dono do recurso)
+// Funções puras: não conhecem Express, req, res nem banco.
+
+const PERMISSOES = {
+    agente: [
+        "agente:criar",
+        "missao:criar",
+        "missao:atualizar"
+    ],
+    comandante: [
+        "agente:criar",
+        "agente:aposentar",
+        "missao:criar",
+        "missao:atualizar",
+        "missao:excluir"
+    ]
+};
+
+function temPermissao(papel, permissao) {
+    const lista = Object.hasOwn(PERMISSOES, papel) ? PERMISSOES[papel] : [];
+    return lista.includes(permissao);
+}
+
+function podeGerenciarAgente(sessao, agente) {
+    if (sessao.papel === "comandante") return true;
+    return agente.criado_por === sessao.usuarioId;
+}
+
+module.exports = { PERMISSOES, temPermissao, podeGerenciarAgente };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/app.js · o que muda</span>
+    <pre><code class="language-javascript">// src/app.js — no topo, junto dos outros require
+const sessionConfig = require("./config/session");
+const { temPermissao, podeGerenciarAgente } = require("./config/permissoes");
+
+// o bloco app.use(session({ ... })) inteiro vira uma linha:
+app.use(session(sessionConfig));
+
+// APAGUE do app.js: o if do SESSION_SECRET, const PERMISSOES,
+// function temPermissao e function podeGerenciarAgente</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>🧪 Funções puras são fáceis de testar</summary>
+    <p>O <code>permissoes.js</code> não conhece Express nem banco. Dá para testá-lo direto no terminal, sem servidor:</p>
+    <div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">node -e 'const p = require("./src/config/permissoes");
+console.log(p.temPermissao("agente", "missao:excluir"));      // false
+console.log(p.temPermissao("comandante", "missao:excluir"));  // true
+console.log(p.temPermissao("hacker", "agente:criar"));        // false'</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 3</span>
+<h2>middlewares/: as barreiras do caminho</h2>
+<p>Tudo que roda <em>entre</em> a chegada da requisição e o controller vai para <code>src/middlewares/</code>. O <code>requireLogin</code> e o <code>requirePermissao</code> mudam de endereço, não de código.</p>
+<div class="code-block">
+    <span class="code-label">src/middlewares/auth.js</span>
+    <pre><code class="language-javascript">// src/middlewares/auth.js — barram a requisição antes de chegar ao controller
+const { temPermissao } = require("../config/permissoes");
+
+// 401: não sei quem você é
+function requireLogin(req, res, next) {
+    if (!req.session.usuarioId) {
+        return res.status(401).send("É preciso fazer login para realizar esta ação.");
+    }
+    next();
+}
+
+// 403: sei quem você é, e seu papel não permite
+function requirePermissao(permissao) {
+    return (req, res, next) =&gt; {
+        if (!temPermissao(req.session.papel, permissao)) {
+            return res.status(403).send("Acesso negado: seu nível de acesso não permite esta ação.");
+        }
+        next();
+    };
+}
+
+module.exports = { requireLogin, requirePermissao };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>A checagem do token CSRF, que estava escrita dentro do <code>POST /login</code>, vira um middleware reaproveitável:</p>
+<div class="code-block">
+    <span class="code-label">src/middlewares/csrf.js</span>
+    <pre><code class="language-javascript">// src/middlewares/csrf.js — token CSRF do formulário de login
+const crypto = require("crypto");
+
+// Gera um token novo, guarda na sessão e devolve para a view
+function novoCsrfToken(req) {
+    req.session.csrfToken = crypto.randomBytes(32).toString("hex");
+    return req.session.csrfToken;
+}
+
+// Middleware: confere o token enviado pelo formulário
+function verificarCsrf(req, res, next) {
+    // Sem token na sessão, undefined !== undefined seria false e a checagem passaria
+    const tokenDaSessao = req.session.csrfToken;
+    if (!tokenDaSessao || !req.body || req.body.csrfToken !== tokenDaSessao) {
+        return res.status(403).send("Token CSRF inválido.");
+    }
+    next();
+}
+
+module.exports = { novoCsrfToken, verificarCsrf };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/middlewares/locals.js</span>
+    <pre><code class="language-javascript">// src/middlewares/locals.js — variáveis disponíveis em todas as views
+const { temPermissao } = require("../config/permissoes");
+
+module.exports = (req, res, next) =&gt; {
+    res.locals.usuarioEmail = req.session.usuarioEmail || null;
+    res.locals.usuarioPapel = req.session.papel || null;
+    res.locals.pode = (permissao) =&gt; temPermissao(req.session.papel, permissao);
+    next();
+};</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/middlewares/logger.js</span>
+    <pre><code class="language-javascript">// src/middlewares/logger.js — registra cada requisição no terminal
+module.exports = (req, res, next) =&gt; {
+    console.log(`${req.method} ${req.url}`);
+    next();
+};</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/app.js · o que muda</span>
+    <pre><code class="language-javascript">// src/app.js — troque as funções que saíram por estes require
+const logger = require("./middlewares/logger");
+const locals = require("./middlewares/locals");
+const { requireLogin, requirePermissao } = require("./middlewares/auth");
+const { novoCsrfToken, verificarCsrf } = require("./middlewares/csrf");
+
+app.use(logger);   // no lugar do app.use((req, res, next) =&gt; { console.log(...) })
+app.use(locals);   // no lugar do app.use que preenchia res.locals
+
+// O POST /login ganha o middleware e PERDE as 4 linhas do if do token
+app.post("/login", verificarCsrf, async (req, res) =&gt; {
+    // ... resto igual</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 4</span>
+<h2>Erros em um lugar só (Express 5)</h2>
+<p>O projeto usa o <strong>Express 5</strong>. Diferente do Express 4, quando uma função <code>async</code> de rota lança um erro (ou um <code>await</code> falha), o Express 5 o entrega automaticamente ao <strong>middleware de erro</strong>. Os 10 blocos <code>try/catch</code> podem sumir.</p>
+<div class="code-block">
+    <span class="code-label">src/middlewares/erros.js · primeira versão</span>
+    <pre><code class="language-javascript">// src/middlewares/erros.js — os dois últimos middlewares da aplicação
+
+// Nenhuma rota respondeu
+function naoEncontrado(req, res) {
+    res.status(404).send("Página não encontrada.");
+}
+
+// Quatro parâmetros: é assim que o Express reconhece um middleware de erro
+function tratarErros(err, req, res, next) {
+    console.error(err);
+    res.status(500).send("Erro interno no servidor.");
+}
+
+module.exports = { naoEncontrado, tratarErros };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/app.js · no final</span>
+    <pre><code class="language-javascript">// src/app.js — DEPOIS de todas as rotas, antes do module.exports
+const { naoEncontrado, tratarErros } = require("./middlewares/erros");
+
+app.use(naoEncontrado);
+app.use(tratarErros);</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">comparação</span>
+    <pre><code class="language-javascript">// ANTES (Express 4 obrigava o try/catch em toda rota async)
+app.get("/agentes", async (req, res) =&gt; {
+    try {
+        const result = await pool.query("SELECT * FROM agentes ORDER BY id");
+        res.render("agentes", { agentes: result.rows });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Erro ao buscar agentes.");
+    }
+});
+
+// DEPOIS (Express 5: se o await falhar, o erro vai sozinho para o tratarErros)
+async function listar(req, res) {
+    const agentes = await Agente.listar();
+    res.render("agentes", { agentes });
+}</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="card-grid">
+    <div class="card"><strong>📍 A ordem importa</strong>O <code>naoEncontrado</code> só roda se nenhuma rota respondeu, por isso fica depois de todas. O <code>tratarErros</code> é o último de todos.</div>
+    <div class="card"><strong>🔐 Mensagem genérica para o usuário</strong>O detalhe (SQL, stack trace) vai só para o terminal. Mostrar o erro do banco na tela entrega pistas a um atacante.</div>
+</div>
+<details>
+    <summary>⚠️ Onde o Express 5 NÃO pega o erro sozinho</summary>
+    <p>Dentro de callbacks antigos, como <code>req.session.regenerate((err) =&gt; …)</code> e <code>req.session.destroy((err) =&gt; …)</code>. Ali o erro não vira promessa rejeitada, então chamamos <code>next(err)</code> manualmente. Você verá isso no <code>authController</code>.</p>
+</details>
+<details>
+    <summary>🤔 E o try/catch do cadastro (e-mail repetido)?</summary>
+    <p>Esse fica. Ele não trata "qualquer erro": trata um erro <em>esperado</em> (<code>23505</code>, violação de UNIQUE) e transforma em 409 com mensagem amigável. Qualquer outro erro é relançado com <code>throw err</code> e cai no <code>tratarErros</code>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 5</span>
+<h2>Models: só SQL</h2>
+<p>Todo <code>pool.query</code> sai das rotas e vai para <code>src/models/</code>, um arquivo por tabela. Os models recebem e devolvem dados simples: não sabem o que é <code>req</code>, <code>res</code>, sessão ou HTML.</p>
+<div class="code-block">
+    <span class="code-label">src/models/agenteModel.js</span>
+    <pre><code class="language-javascript">// src/models/agenteModel.js — acesso à tabela agentes
+const pool = require("../data/db");
+
+async function listar() {
+    const result = await pool.query("SELECT * FROM agentes ORDER BY id");
+    return result.rows;
+}
+
+async function buscarPorId(id) {
+    const result = await pool.query("SELECT * FROM agentes WHERE id = $1", [id]);
+    return result.rows[0];
+}
+
+async function criar({ nome, codinome, criadoPor }) {
+    await pool.query(
+        "INSERT INTO agentes (nome, codinome, criado_por) VALUES ($1, $2, $3)",
+        [nome, codinome, criadoPor]
+    );
+}
+
+// Devolve true se apagou, false se o agente não existia
+async function remover(id) {
+    const result = await pool.query("DELETE FROM agentes WHERE id = $1", [id]);
+    return result.rowCount &gt; 0;
+}
+
+module.exports = { listar, buscarPorId, criar, remover };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/models/missaoModel.js</span>
+    <pre><code class="language-javascript">// src/models/missaoModel.js — acesso à tabela missoes
+const pool = require("../data/db");
+
+async function listarPorAgente(agenteId) {
+    const result = await pool.query(
+        "SELECT * FROM missoes WHERE agente_id = $1 ORDER BY id",
+        [agenteId]
+    );
+    return result.rows;
+}
+
+// A missão + quem recrutou o agente dela (para conferir o dono)
+async function buscarComDono(id) {
+    const result = await pool.query(
+        `SELECT m.id, m.agente_id, a.criado_por
+           FROM missoes m
+           JOIN agentes a ON a.id = m.agente_id
+          WHERE m.id = $1`,
+        [id]
+    );
+    return result.rows[0];
+}
+
+async function criar({ titulo, status, agenteId }) {
+    await pool.query(
+        "INSERT INTO missoes (titulo, status, agente_id) VALUES ($1, $2, $3)",
+        [titulo, status, agenteId]
+    );
+}
+
+async function atualizarStatus(id, status) {
+    await pool.query("UPDATE missoes SET status = $1 WHERE id = $2", [status, id]);
+}
+
+// Devolve o agente_id da missão apagada, ou undefined se ela não existia
+async function remover(id) {
+    const result = await pool.query(
+        "DELETE FROM missoes WHERE id = $1 RETURNING agente_id",
+        [id]
+    );
+    return result.rows[0]?.agente_id;
+}
+
+module.exports = { listarPorAgente, buscarComDono, criar, atualizarStatus, remover };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/models/usuarioModel.js</span>
+    <pre><code class="language-javascript">// src/models/usuarioModel.js — acesso à tabela usuarios
+const pool = require("../data/db");
+
+async function buscarPorEmail(email) {
+    const result = await pool.query("SELECT * FROM usuarios WHERE email = $1", [email]);
+    return result.rows[0];
+}
+
+async function criar(email, senhaHash) {
+    await pool.query(
+        "INSERT INTO usuarios (email, senha_hash) VALUES ($1, $2)",
+        [email, senhaHash]
+    );
+}
+
+module.exports = { buscarPorEmail, criar };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>💡 Por que remover() devolve true/false em vez do result?</summary>
+    <p>Porque o <code>result.rowCount</code> é um detalhe da biblioteca <code>pg</code>. Se o controller lesse <code>rowCount</code>, ele estaria acoplado ao driver do banco. O model traduz para algo que qualquer camada entende: "apagou" ou "não existia".</p>
+</details>
+<details>
+    <summary>📚 Model é a mesma coisa que a tabela?</summary>
+    <p>Nem sempre. O nosso estilo (um módulo de funções por tabela) é o que Martin Fowler chama de <em>Table Data Gateway</em>; muita gente chama de DAO ou <em>Repository</em>. Em ORMs como Sequelize e Prisma, o model é uma classe ou um schema que gera o SQL por você. A ideia é a mesma: o resto do sistema não escreve SQL.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 6</span>
+<h2>Controllers: agentes, autenticação e páginas soltas</h2>
+<p>Cada rota vira uma função nomeada em <code>src/controllers/</code>. Compare com o <code>index.js</code>: sem SQL, sem <code>try/catch</code>, sem a definição da URL.</p>
+<div class="code-block">
+    <span class="code-label">src/controllers/agenteController.js</span>
+    <pre><code class="language-javascript">// src/controllers/agenteController.js — telas e ações sobre agentes
+const Agente = require("../models/agenteModel");
+const Missao = require("../models/missaoModel");
+const { podeGerenciarAgente } = require("../config/permissoes");
+
+// GET /agentes
+async function listar(req, res) {
+    const agentes = await Agente.listar();
+    res.render("agentes", { agentes });
+}
+
+// GET /agentes/:id
+async function mostrar(req, res) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id &lt; 1) return res.status(404).send("Agente não encontrado.");
+
+    const agente = await Agente.buscarPorId(id);
+    if (!agente) return res.status(404).send("Agente não encontrado.");
+
+    const missoes = await Missao.listarPorAgente(id);
+    const podeGerenciar = req.session.usuarioId
+        ? podeGerenciarAgente(req.session, agente)
+        : false;
+
+    res.render("agente", { agente, missoes, podeGerenciar });
+}
+
+// POST /agentes
+async function criar(req, res) {
+    const { nome, codinome } = req.body;
+    if (!nome || !nome.trim()) {
+        return res.status(400).send("O campo 'nome' é obrigatório.");
+    }
+
+    await Agente.criar({
+        nome: nome.trim(),
+        codinome: codinome ? codinome.trim() : null,
+        criadoPor: req.session.usuarioId   // dono vem da sessão, nunca do formulário
+    });
+    res.redirect("/agentes");
+}
+
+// DELETE /agentes/:id
+async function aposentar(req, res) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id &lt; 1) return res.status(404).send("Agente não encontrado.");
+
+    const apagou = await Agente.remover(id);
+    if (!apagou) return res.status(404).send("Agente não encontrado.");
+    res.redirect("/agentes");
+}
+
+// GET /api/agentes — mesmo model, outra "view": JSON
+async function listarJson(req, res) {
+    res.json(await Agente.listar());
+}
+
+module.exports = { listar, mostrar, criar, aposentar, listarJson };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/controllers/authController.js</span>
+    <pre><code class="language-javascript">// src/controllers/authController.js — login, logout e cadastro de usuário
+const bcrypt = require("bcrypt");
+const Usuario = require("../models/usuarioModel");
+const { novoCsrfToken } = require("../middlewares/csrf");
+
+// GET /login
+function telaLogin(req, res) {
+    res.render("login", { erro: null, csrfToken: novoCsrfToken(req) });
+}
+
+// POST /login (o verificarCsrf já rodou antes, na rota)
+async function entrar(req, res, next) {
+    const email = typeof req.body.email === "string" ? req.body.email.trim() : "";
+    const senha = typeof req.body.senha === "string" ? req.body.senha : "";
+
+    const usuario = await Usuario.buscarPorEmail(email);
+    const senhaValida = usuario &amp;&amp; await bcrypt.compare(senha, usuario.senha_hash);
+
+    if (!senhaValida) {
+        return res.status(401).render("login", {
+            erro: "E-mail ou senha inválidos.",
+            csrfToken: novoCsrfToken(req)
+        });
+    }
+
+    // Regenera o ID de sessão no login, evitando session fixation
+    req.session.regenerate((err) =&gt; {
+        if (err) return next(err);
+        req.session.usuarioId = usuario.id;
+        req.session.usuarioEmail = usuario.email;
+        req.session.papel = usuario.papel;
+        res.redirect("/agentes");
+    });
+}
+
+// POST /logout
+function sair(req, res, next) {
+    req.session.destroy((err) =&gt; {
+        if (err) return next(err);
+        res.clearCookie("connect.sid");
+        res.redirect("/");
+    });
+}
+
+// POST /usuarios
+async function cadastrar(req, res) {
+    const { email, senha } = req.body || {};
+
+    if (typeof email !== "string" || !email.trim() ||
+        typeof senha !== "string" || senha.length &lt; 6) {
+        return res.status(400).render("login", {
+            erro: "Informe e-mail e uma senha com pelo menos 6 caracteres.",
+            csrfToken: novoCsrfToken(req)
+        });
+    }
+
+    const senhaHash = await bcrypt.hash(senha, 10);
+    try {
+        await Usuario.criar(email.trim(), senhaHash);
+    } catch (err) {
+        if (err.code === "23505") { // violação de UNIQUE: e-mail repetido
+            return res.status(409).render("login", {
+                erro: "Este e-mail já está cadastrado.",
+                csrfToken: novoCsrfToken(req)
+            });
+        }
+        throw err; // qualquer outro erro segue para o tratarErros
+    }
+    res.redirect("/login");
+}
+
+module.exports = { telaLogin, entrar, sair, cadastrar };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/controllers/homeController.js</span>
+    <pre><code class="language-javascript">// src/controllers/homeController.js — páginas soltas
+function inicio(req, res) {
+    res.render("index", { titulo: "🐹 Agência Internacional de Hamsters Espiões" });
+}
+
+// Demonstração de sessão (Parte 2)
+function contador(req, res) {
+    req.session.visitas = (req.session.visitas || 0) + 1;
+    res.send(`Visitas: ${req.session.visitas} · ID da sessão: ${req.sessionID}`);
+}
+
+module.exports = { inicio, contador };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>💡 Onde foram parar cadastrarUsuario() e autenticar()?</summary>
+    <p>Ficaram dentro do <code>authController</code>: o <code>bcrypt.hash</code> foi para o <code>cadastrar</code>, e o <code>bcrypt.compare</code> para o <code>entrar</code>. Funciona, mas o controller agora faz regra de negócio (como guardar e conferir senha). Mover isso para um <code>authService</code> é um dos desafios do final.</p>
+</details>
+<details>
+    <summary>🔒 Repare no criadoPor</summary>
+    <p>O dono do agente continua vindo de <code>req.session.usuarioId</code>, nunca do formulário. A lição de <em>mass assignment</em> da Parte 3 sobrevive à refatoração porque o controller é quem monta o objeto que vai para o model.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 7</span>
+<h2>Controller de missões (primeira versão)</h2>
+<p>Mesma receita para as missões. Note que a checagem de dono da Parte 3 vem junto:</p>
+<div class="code-block">
+    <span class="code-label">src/controllers/missaoController.js · versão 1</span>
+    <pre><code class="language-javascript">// src/controllers/missaoController.js — versão inicial (ainda "gorda")
+const Agente = require("../models/agenteModel");
+const Missao = require("../models/missaoModel");
+const { podeGerenciarAgente } = require("../config/permissoes");
+
+// POST /agentes/:id/missoes
+async function criar(req, res) {
+    const agenteId = Number(req.params.id);
+    const { titulo, status } = req.body;
+    if (!Number.isInteger(agenteId) || agenteId &lt; 1) {
+        return res.status(404).send("Agente não encontrado.");
+    }
+    if (!titulo || !titulo.trim()) {
+        return res.status(400).send("O campo 'titulo' da missão é obrigatório.");
+    }
+
+    const agente = await Agente.buscarPorId(agenteId);
+    if (!agente) return res.status(404).send("Agente não encontrado.");
+    if (!podeGerenciarAgente(req.session, agente)) {
+        return res.status(403).send("Acesso negado: este agente não foi recrutado por você.");
+    }
+
+    await Missao.criar({ titulo: titulo.trim(), status: status || "em andamento", agenteId });
+    res.redirect(`/agentes/${agenteId}`);
+}
+
+// PUT /missoes/:id
+async function atualizar(req, res) {
+    const missaoId = Number(req.params.id);
+    const { status } = req.body;
+    if (!Number.isInteger(missaoId) || missaoId &lt; 1) {
+        return res.status(404).send("Missão não encontrada.");
+    }
+    if (!status || !status.trim()) {
+        return res.status(400).send("O campo 'status' é obrigatório.");
+    }
+
+    const missao = await Missao.buscarComDono(missaoId);
+    if (!missao) return res.status(404).send("Missão não encontrada.");
+    if (!podeGerenciarAgente(req.session, { criado_por: missao.criado_por })) {
+        return res.status(403).send("Acesso negado: esta missão não é de um agente seu.");
+    }
+
+    await Missao.atualizarStatus(missaoId, status.trim());
+    res.redirect(`/agentes/${missao.agente_id}`);
+}
+
+// DELETE /missoes/:id
+async function excluir(req, res) {
+    const missaoId = Number(req.params.id);
+    if (!Number.isInteger(missaoId) || missaoId &lt; 1) {
+        return res.status(404).send("Missão não encontrada.");
+    }
+
+    const agenteId = await Missao.remover(missaoId);
+    if (!agenteId) return res.status(404).send("Missão não encontrada.");
+    res.redirect(`/agentes/${agenteId}`);
+}
+
+module.exports = { criar, atualizar, excluir };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p class="hint">Funciona, e já está melhor que antes. Mas guarde este arquivo na memória: no Passo 10 ele vai encolher para 22 linhas.</p>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 8</span>
+<h2>Rotas: o índice da aplicação</h2>
+<p>As rotas agora só ligam <strong>URL + verbo</strong> a uma fila de <strong>middlewares + controller</strong>. Lendo o arquivo, você vê todas as regras de acesso de uma vez.</p>
+<div class="code-block">
+    <span class="code-label">src/routes/agenteRoutes.js</span>
+    <pre><code class="language-javascript">// src/routes/agenteRoutes.js — montado em /agentes
+const express = require("express");
+const agentes = require("../controllers/agenteController");
+const missoes = require("../controllers/missaoController");
+const { requireLogin, requirePermissao } = require("../middlewares/auth");
+
+const router = express.Router();
+
+router.get("/", agentes.listar);
+router.get("/:id", agentes.mostrar);
+router.post("/", requireLogin, requirePermissao("agente:criar"), agentes.criar);
+router.delete("/:id", requireLogin, requirePermissao("agente:aposentar"), agentes.aposentar);
+
+// Missão nasce "dentro" de um agente: POST /agentes/:id/missoes
+router.post("/:id/missoes", requireLogin, requirePermissao("missao:criar"), missoes.criar);
+
+module.exports = router;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/routes/missaoRoutes.js</span>
+    <pre><code class="language-javascript">// src/routes/missaoRoutes.js — montado em /missoes
+const express = require("express");
+const missoes = require("../controllers/missaoController");
+const { requireLogin, requirePermissao } = require("../middlewares/auth");
+
+const router = express.Router();
+
+router.put("/:id", requireLogin, requirePermissao("missao:atualizar"), missoes.atualizar);
+router.delete("/:id", requireLogin, requirePermissao("missao:excluir"), missoes.excluir);
+
+module.exports = router;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/routes/authRoutes.js</span>
+    <pre><code class="language-javascript">// src/routes/authRoutes.js
+const express = require("express");
+const auth = require("../controllers/authController");
+const { verificarCsrf } = require("../middlewares/csrf");
+
+const router = express.Router();
+
+router.get("/login", auth.telaLogin);
+router.post("/login", verificarCsrf, auth.entrar);
+router.post("/logout", auth.sair);
+router.post("/usuarios", auth.cadastrar);
+
+module.exports = router;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/routes/homeRoutes.js</span>
+    <pre><code class="language-javascript">// src/routes/homeRoutes.js
+const express = require("express");
+const home = require("../controllers/homeController");
+
+const router = express.Router();
+
+router.get("/", home.inicio);
+router.get("/contador", home.contador);
+
+module.exports = router;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/routes/apiRoutes.js</span>
+    <pre><code class="language-javascript">// src/routes/apiRoutes.js — montado em /api
+const express = require("express");
+const agentes = require("../controllers/agenteController");
+
+const router = express.Router();
+
+router.get("/agentes", agentes.listarJson);
+
+module.exports = router;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/routes/index.js · junta tudo</span>
+    <pre><code class="language-javascript">// src/routes/index.js — junta todos os roteadores em um só
+const express = require("express");
+const router = express.Router();
+
+router.use(require("./homeRoutes"));
+router.use(require("./authRoutes"));
+router.use("/agentes", require("./agenteRoutes"));
+router.use("/missoes", require("./missaoRoutes"));
+router.use("/api", require("./apiRoutes"));
+
+module.exports = router;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>Com isso, o <code>app.js</code> fica assim, completo:</p>
+<div class="code-block">
+    <span class="code-label">src/app.js · versão final</span>
+    <pre><code class="language-javascript">// src/app.js — monta a aplicação: middlewares globais, rotas e tratamento de erros
+const express = require("express");
+const path = require("path");
+const methodOverride = require("method-override");
+const session = require("express-session");
+
+const sessionConfig = require("./config/session");
+const logger = require("./middlewares/logger");
+const locals = require("./middlewares/locals");
+const { naoEncontrado, tratarErros } = require("./middlewares/erros");
+const routes = require("./routes");
+
+const app = express();
+
+app.set("views", path.join(__dirname, "views"));
+app.set("view engine", "ejs");
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(methodOverride("_method"));
+app.use(express.static("public"));
+app.use(session(sessionConfig));
+app.use(logger);
+app.use(locals);
+
+app.use(routes);
+
+// Sempre por último: nenhuma rota respondeu (404) ou alguém lançou um erro (500)
+app.use(naoEncontrado);
+app.use(tratarErros);
+
+module.exports = app;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>💡 O prefixo fica em um lugar só</summary>
+    <p><code>router.use("/agentes", …)</code> define o prefixo. Dentro do <code>agenteRoutes.js</code>, <code>"/"</code> significa <code>/agentes</code> e <code>"/:id"</code> significa <code>/agentes/:id</code>. Renomear a URL para <code>/espioes</code> seria uma mudança de uma linha.</p>
+</details>
+<details>
+    <summary>🤔 Por que POST /agentes/:id/missoes ficou no agenteRoutes?</summary>
+    <p>Porque a URL começa com <code>/agentes</code>: a missão nasce "dentro" de um agente. Já <code>PUT</code> e <code>DELETE</code> usam <code>/missoes/:id</code>, então ficam no <code>missaoRoutes</code>. Um roteador por prefixo de URL, e os dois chamam o mesmo <code>missaoController</code>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 9</span>
+<h2>Views: uma partial para o cabeçalho</h2>
+<p>O MVC também vale para dentro das views. O bloco "Logado como … Sair", copiado em três telas, vira um arquivo só:</p>
+<div class="code-block">
+    <span class="code-label">src/views/partials/cabecalho.ejs · arquivo novo</span>
+    <pre><code class="language-html">&lt;%# views/partials/cabecalho.ejs — barra de login usada em todas as telas %&gt;
+&lt;% if (usuarioEmail) { %&gt;
+    &lt;p&gt;Logado como &lt;strong&gt;&lt;%= usuarioEmail %&gt;&lt;/strong&gt; —
+        &lt;span class="badge badge-&lt;%= usuarioPapel %&gt;"&gt;&lt;%= usuarioPapel %&gt;&lt;/span&gt;
+        &lt;form action="/logout" method="POST" style="display:inline;"&gt;
+            &lt;button type="submit"&gt;Sair&lt;/button&gt;
+        &lt;/form&gt;
+    &lt;/p&gt;
+&lt;% } else { %&gt;
+    &lt;p&gt;&lt;a href="/login"&gt;Entrar&lt;/a&gt; &lt;%= typeof convite !== "undefined" ? convite : "" %&gt;&lt;/p&gt;
+&lt;% } %&gt;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">nas três views</span>
+    <pre><code class="language-html">&lt;!-- views/agentes.ejs — o bloco &lt;% if (usuarioEmail) { %&gt; ... &lt;% } %&gt; inteiro vira: --&gt;
+&lt;%- include("partials/cabecalho", { convite: "para cadastrar agentes e missões" }) %&gt;
+
+&lt;!-- views/agente.ejs --&gt;
+&lt;%- include("partials/cabecalho", { convite: "para gerenciar missões" }) %&gt;
+
+&lt;!-- views/index.ejs (sem convite) --&gt;
+&lt;%- include("partials/cabecalho") %&gt;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>⚠️ &lt;%- e &lt;%= não são a mesma coisa</summary>
+    <p><code>&lt;%=</code> <strong>escapa</strong> o conteúdo (transforma <code>&lt;</code> em <code>&amp;lt;</code>) e é o que protege contra XSS. <code>&lt;%-</code> imprime HTML cru: serve para o <code>include</code>, que já devolve HTML pronto. Nunca use <code>&lt;%-</code> com dados digitados pelo usuário.</p>
+</details>
+<details>
+    <summary>💡 Como a partial enxerga usuarioEmail?</summary>
+    <p>Tudo que está em <code>res.locals</code> (preenchido pelo <code>middlewares/locals.js</code>) fica disponível em qualquer view <em>e</em> nas partials que ela inclui. O <code>convite</code> é diferente: é um dado só daquela chamada, passado no segundo argumento do <code>include</code>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Testar</span>
+<h2>Testando: nada pode ter mudado</h2>
+<p>Suba o projeto (<kbd>npm run dev</kbd>) e repita os testes da Parte 3. Os status devem ser <strong>exatamente</strong> os mesmos de antes da refatoração.</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Quem</th><th>Ação</th><th>Esperado</th></tr></thead>
+    <tbody>
+        <tr><td>Visitante</td><td>Abrir <code>/agentes</code> e <code>/agentes/1</code></td><td class="good">200</td></tr>
+        <tr><td>Visitante</td><td><code>POST /agentes</code></td><td>401 <span class="tag tag-401">AuthN</span></td></tr>
+        <tr><td>Fofucho</td><td>Criar agente; criar missão para o agente 1</td><td class="good">302</td></tr>
+        <tr><td>Fofucho</td><td>Alterar a missão 2 (do agente do Bolinha)</td><td>403 <span class="tag tag-403">AuthZ</span></td></tr>
+        <tr><td>Fofucho</td><td>Excluir qualquer missão</td><td>403 <span class="tag tag-403">AuthZ</span></td></tr>
+        <tr><td>Fofucho</td><td>Alterar missão sem <code>status</code></td><td class="warn">400</td></tr>
+        <tr><td>Comandante</td><td>Aposentar o agente 77 (não existe)</td><td>404 <span class="tag tag-404">não existe</span></td></tr>
+        <tr><td>Qualquer um</td><td><code>/rota-que-nao-existe</code></td><td>404 <span class="tag tag-404">novo texto</span></td></tr>
+    </tbody>
+</table>
+</div>
+<p>Logado como <code>fofucho@agencia.com</code>, rode a bateria no console do navegador:</p>
+<div class="code-block">
+    <span class="code-label">console do navegador</span>
+    <pre><code class="language-javascript">// F12 → Console, logado como fofucho@agencia.com, em /agentes/1
+const testes = [
+    ["POST", "/agentes", "nome=X"],                       // esperado 302 (pode criar)
+    ["POST", "/missoes/2?_method=PUT", "status=x"],       // esperado 403 (missão do Bolinha)
+    ["POST", "/missoes/1?_method=PUT", ""],               // esperado 400 (sem status)
+    ["POST", "/missoes/999?_method=PUT", "status=x"],     // esperado 404
+    ["POST", "/missoes/1?_method=DELETE", ""],            // esperado 403 (agente não exclui)
+    ["GET",  "/rota-que-nao-existe", null]                // esperado 404
+];
+for (const [method, url, body] of testes) {
+    const r = await fetch(url, {
+        method, body, redirect: "manual",
+        headers: body !== null ? { "Content-Type": "application/x-www-form-urlencoded" } : {}
+    });
+    console.log(method, url, "→", r.type === "opaqueredirect" ? "302" : r.status);
+}</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>E o teste do erro 500, com o banco desligado:</p>
+<div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">docker compose stop      # derruba o PostgreSQL
+# recarregue http://localhost:3000/agentes → 500 "Erro interno no servidor."
+# e o terminal do Node mostra o erro completo (ECONNREFUSED)
+docker compose start     # volta ao normal</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>💡 Por que o 302 aparece como "opaqueredirect"?</summary>
+    <p>Com <code>redirect: "manual"</code>, o <code>fetch</code> não segue o redirecionamento e, por segurança, esconde o status real. Para o nosso teste, o tipo <code>opaqueredirect</code> já confirma que o servidor respondeu com um redirecionamento (302).</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Cheiro de código: o controller gordo</h2>
+<p>Releia o <code>missaoController</code> do Passo 7. Cada função faz quatro trabalhos diferentes:</p>
+<div class="card-grid">
+    <div class="card"><strong>1. Ler a requisição</strong><code>req.params.id</code>, <code>req.body.status</code>, <code>req.session</code></div>
+    <div class="card"><strong>2. Validar</strong>ID inteiro positivo, título e status obrigatórios</div>
+    <div class="card"><strong>3. Aplicar a regra de negócio</strong>A missão existe? O agente dela foi recrutado por quem está logado?</div>
+    <div class="card"><strong>4. Responder</strong>400, 403, 404 ou o redirecionamento</div>
+</div>
+<p>Os passos 2 e 3 são <strong>regras da agência</strong>, não de HTTP. Se amanhã surgir <code>PUT /api/missoes/:id</code> respondendo JSON, ou um script que conclui missões em lote pelo terminal, essas regras teriam de ser copiadas. Copiar regra de segurança é como nascem as falhas de IDOR.</p>
+<div class="diagram">  controller  ──▶  "o que chegou e o que devolvo?"     HTTP: req, res, status, redirect
+  service     ──▶  "isso pode acontecer?"               regras: validação, dono, estados da missão
+  model       ──▶  "como leio e gravo isso?"            SQL</div>
+<details>
+    <summary>💡 Lembra da pergunta do início?</summary>
+    <p>A regra "missão concluída não pode mais ser alterada" vai morar num lugar só: o <code>missaoService</code>. Qualquer controller, HTML ou JSON, que use o service ganha a regra automaticamente.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 10</span>
+<h2>Camada de service + ErroHttp</h2>
+<p>O service recebe dados simples (sessão, id, campos) e devolve dados ou <strong>lança um erro que carrega o status HTTP</strong>. Primeiro, a classe desse erro:</p>
+<div class="code-block">
+    <span class="code-label">src/utils/ErroHttp.js</span>
+    <pre><code class="language-javascript">// src/utils/ErroHttp.js — um erro que sabe qual status HTTP gerar
+class ErroHttp extends Error {
+    constructor(status, mensagem) {
+        super(mensagem);
+        this.status = status;
+    }
+}
+
+module.exports = ErroHttp;</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">src/services/missaoService.js</span>
+    <pre><code class="language-javascript">// src/services/missaoService.js — regras de negócio das missões
+// Não conhece req, res nem HTML: recebe dados, devolve dados ou lança ErroHttp.
+const Agente = require("../models/agenteModel");
+const Missao = require("../models/missaoModel");
+const { podeGerenciarAgente } = require("../config/permissoes");
+const ErroHttp = require("../utils/ErroHttp");
+
+function lerId(valor, mensagem) {
+    const id = Number(valor);
+    if (!Number.isInteger(id) || id &lt; 1) throw new ErroHttp(404, mensagem);
+    return id;
+}
+
+async function criar(sessao, agenteIdBruto, { titulo, status }) {
+    const agenteId = lerId(agenteIdBruto, "Agente não encontrado.");
+    if (!titulo || !titulo.trim()) {
+        throw new ErroHttp(400, "O campo 'titulo' da missão é obrigatório.");
+    }
+
+    const agente = await Agente.buscarPorId(agenteId);
+    if (!agente) throw new ErroHttp(404, "Agente não encontrado.");
+    if (!podeGerenciarAgente(sessao, agente)) {
+        throw new ErroHttp(403, "Acesso negado: este agente não foi recrutado por você.");
+    }
+
+    await Missao.criar({ titulo: titulo.trim(), status: status || "em andamento", agenteId });
+    return agenteId;
+}
+
+async function atualizarStatus(sessao, missaoIdBruto, status) {
+    const missaoId = lerId(missaoIdBruto, "Missão não encontrada.");
+    if (!status || !status.trim()) {
+        throw new ErroHttp(400, "O campo 'status' é obrigatório.");
+    }
+
+    const missao = await Missao.buscarComDono(missaoId);
+    if (!missao) throw new ErroHttp(404, "Missão não encontrada.");
+    if (!podeGerenciarAgente(sessao, { criado_por: missao.criado_por })) {
+        throw new ErroHttp(403, "Acesso negado: esta missão não é de um agente seu.");
+    }
+
+    await Missao.atualizarStatus(missaoId, status.trim());
+    return missao.agente_id;
+}
+
+async function excluir(missaoIdBruto) {
+    const missaoId = lerId(missaoIdBruto, "Missão não encontrada.");
+    const agenteId = await Missao.remover(missaoId);
+    if (!agenteId) throw new ErroHttp(404, "Missão não encontrada.");
+    return agenteId;
+}
+
+module.exports = { criar, atualizarStatus, excluir };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>O controller encolhe para o que é dele, HTTP:</p>
+<div class="code-block">
+    <span class="code-label">src/controllers/missaoController.js · versão final</span>
+    <pre><code class="language-javascript">// src/controllers/missaoController.js — versão final: só HTTP
+const missaoService = require("../services/missaoService");
+
+// POST /agentes/:id/missoes
+async function criar(req, res) {
+    const agenteId = await missaoService.criar(req.session, req.params.id, req.body);
+    res.redirect(`/agentes/${agenteId}`);
+}
+
+// PUT /missoes/:id
+async function atualizar(req, res) {
+    const agenteId = await missaoService.atualizarStatus(req.session, req.params.id, req.body.status);
+    res.redirect(`/agentes/${agenteId}`);
+}
+
+// DELETE /missoes/:id
+async function excluir(req, res) {
+    const agenteId = await missaoService.excluir(req.params.id);
+    res.redirect(`/agentes/${agenteId}`);
+}
+
+module.exports = { criar, atualizar, excluir };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>Por fim, o <code>tratarErros</code> aprende a reconhecer um <code>ErroHttp</code>:</p>
+<div class="code-block">
+    <span class="code-label">src/middlewares/erros.js · versão final</span>
+    <pre><code class="language-javascript">// src/middlewares/erros.js — o tratarErros ganha um if no começo
+const ErroHttp = require("../utils/ErroHttp");
+
+function tratarErros(err, req, res, next) {
+    // Erro previsto, lançado por um service: já traz status e mensagem
+    if (err instanceof ErroHttp) {
+        return res.status(err.status).send(err.message);
+    }
+    // Erro inesperado (banco fora do ar, bug): registra e responde genérico
+    console.error(err);
+    res.status(500).send("Erro interno no servidor.");
+}</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>🤔 Lançar erro não é "feio" para controlar o fluxo?</summary>
+    <p>É uma escolha. A alternativa seria o service devolver <code>{ ok: false, status: 403, mensagem }</code> e o controller conferir tudo com <code>if</code>s. Com o <code>throw</code>, o caminho feliz fica limpo e o Express 5 leva o erro até o <code>tratarErros</code> sem nenhum <code>try/catch</code>. Frameworks como NestJS usam exatamente essa ideia (<code>ForbiddenException</code>, <code>NotFoundException</code>).</p>
+</details>
+<details>
+    <summary>💡 Por que só as missões ganharam service?</summary>
+    <p>Porque são elas que têm regra de negócio de verdade (dono, estados). O <code>agenteController</code> é quase só "chama o model e renderiza": criar um <code>agenteService</code> que apenas repassa chamadas seria uma camada sem trabalho. Arquitetura boa não é ter todas as pastas; é ter as que pagam o próprio custo.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Testar</span>
+<h2>Testando de novo e medindo o resultado</h2>
+<p>Rode outra vez a tabela e a bateria do console do slide "Testando: nada pode ter mudado". Os status precisam continuar idênticos. Depois, compare:</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th></th><th>Parte 3</th><th>Parte 4</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Arquivo de entrada</strong></td><td class="bad">index.js com 410 linhas</td><td class="good">index.js com 9 linhas</td></tr>
+        <tr><td><strong>Arquivos .js</strong></td><td>2</td><td>25, o maior com 72 linhas</td></tr>
+        <tr><td><strong>Total de linhas .js</strong></td><td>426</td><td class="warn">562</td></tr>
+        <tr><td><strong><code>try/catch</code></strong></td><td class="bad">10</td><td class="good">1 (o do e-mail repetido)</td></tr>
+        <tr><td><strong>Onde está o SQL</strong></td><td>espalhado em 13 pontos das rotas</td><td class="good">só em <code>models/</code></td></tr>
+        <tr><td><strong>Regra de dono das missões</strong></td><td>dentro de 2 rotas</td><td class="good">só no <code>missaoService</code></td></tr>
+        <tr><td><strong>Cabeçalho das views</strong></td><td class="bad">copiado em 3 arquivos</td><td class="good">1 partial</td></tr>
+    </tbody>
+</table>
+</div>
+<details>
+    <summary>🤔 O total de linhas aumentou. Isso não é pior?</summary>
+    <p>As linhas a mais são <code>require</code>, <code>module.exports</code> e comentários de cabeçalho: o "custo de endereço" de ter vários arquivos. Em troca, cada arquivo cabe na tela, tem nome que diz o que faz e pode mudar sem medo de quebrar o vizinho. O que importa medir é quanto código você precisa ler para fazer uma mudança, não o total.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Uma requisição atravessando todas as camadas</h2>
+<p>O Fofucho clica para concluir a missão 2, que é do agente do Bolinha. Acompanhe o caminho:</p>
+<div class="diagram">POST /missoes/2?_method=PUT   status=concluída
+ │
+ ├─ app.js          methodOverride ──▶ vira PUT · session ──▶ lê o cookie · logger · locals
+ ├─ routes/index    "/missoes" ──▶ missaoRoutes
+ ├─ missaoRoutes    PUT "/:id"
+ │   ├─ requireLogin                  tem sessão?            sim ──▶ next()
+ │   ├─ requirePermissao("missao:atualizar")  papel agente? sim ──▶ next()
+ │   └─ missaoController.atualizar
+ │        └─ missaoService.atualizarStatus(sessao, "2", "concluída")
+ │             ├─ lerId("2") ──▶ 2
+ │             ├─ Missao.buscarComDono(2) ──▶ { agente_id: 2, criado_por: 3 }
+ │             └─ podeGerenciarAgente(fofucho, criado_por 3)? NÃO
+ │                  └─ throw new ErroHttp(403, "Acesso negado: …")
+ │
+ └─ tratarErros     err instanceof ErroHttp ──▶ res.status(403).send("Acesso negado: …")</div>
+<details>
+    <summary>🧪 Exercício rápido</summary>
+    <p>Refaça o caminho para: (a) um visitante sem login; (b) o comandante na mesma missão; (c) o Fofucho com o banco desligado. Em que linha do desenho cada um sai, e com qual status? <em>Respostas: (a) requireLogin, 401; (b) passa por tudo, 302; (c) Missao.buscarComDono lança erro do pg, tratarErros responde 500.</em></p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Outros padrões da mesma família</h2>
+<p>O MVC é o mais conhecido, mas não o único. Vocês vão encontrar estes nomes em frameworks, vagas de emprego e TCCs:</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Padrão</th><th>Ideia central</th><th>Onde aparece</th></tr></thead>
+    <tbody>
+        <tr><td><strong>MVC</strong></td><td>Model, View e Controller; o controller coordena a requisição</td><td>Rails, Laravel, ASP.NET MVC, Spring MVC, <em>a agência</em></td></tr>
+        <tr><td><strong>MVT</strong></td><td>O MVC com outros nomes: a "View" do Django faz o papel do controller, e o "Template" é a view</td><td>Django</td></tr>
+        <tr><td><strong>MVP</strong></td><td>A View é passiva; o Presenter lê dados e manda a View se atualizar</td><td>Android (antes do Jetpack), Windows Forms</td></tr>
+        <tr><td><strong>MVVM</strong></td><td>A View se liga ao ViewModel por <em>data binding</em>: mudou o dado, a tela muda sozinha</td><td>Vue, Angular, WPF, Android com Jetpack</td></tr>
+        <tr><td><strong>Camadas</strong><br>(Controller–Service–Repository)</td><td>O que fizemos no Passo 10: HTTP, regras e dados em camadas com dependência num só sentido</td><td>Spring Boot, NestJS, .NET, a maioria das APIs Node</td></tr>
+        <tr><td><strong>Hexagonal</strong><br>(Ports and Adapters)</td><td>O núcleo define interfaces (portas); banco e web são adaptadores plugados nelas</td><td>Sistemas grandes, domínio complexo</td></tr>
+        <tr><td><strong>Clean Architecture</strong></td><td>Camadas concêntricas; as dependências só apontam para dentro, rumo às regras de negócio</td><td>Livro de Robert C. Martin; muito citado em apps mobile e back-ends grandes</td></tr>
+    </tbody>
+</table>
+</div>
+<details>
+    <summary>💡 MVC no servidor, MVVM no navegador</summary>
+    <p>Os padrões convivem. Uma aplicação comum hoje tem um back-end em camadas que responde JSON e um front-end em Vue ou React organizado em componentes (MVVM ou parecido). Nesse cenário, a "View" do back-end é só o <code>res.json(...)</code>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Organizar por tipo ou por funcionalidade?</h2>
+<p>Fizemos a organização <strong>por tipo</strong> (uma pasta por camada). Em projetos maiores é comum organizar <strong>por funcionalidade</strong> (uma pasta por assunto, com as camadas dentro).</p>
+<div class="card-grid">
+    <div class="card"><strong>📂 Por tipo (o nosso)</strong><div class="diagram">src/
+├── controllers/
+│   ├── agenteController.js
+│   └── missaoController.js
+├── models/
+│   ├── agenteModel.js
+│   └── missaoModel.js
+├── routes/
+│   ├── agenteRoutes.js
+│   └── missaoRoutes.js
+└── services/
+    └── missaoService.js</div></div>
+    <div class="card"><strong>🧩 Por funcionalidade</strong><div class="diagram">src/
+├── agentes/
+│   ├── agente.routes.js
+│   ├── agente.controller.js
+│   └── agente.model.js
+├── missoes/
+│   ├── missao.routes.js
+│   ├── missao.controller.js
+│   ├── missao.service.js
+│   └── missao.model.js
+└── compartilhado/
+    ├── middlewares/
+    └── utils/</div></div>
+</div>
+<div class="card-grid">
+    <div class="card"><strong>Por tipo</strong>Fácil de aprender e de achar "onde fica o SQL". Mas uma mudança em missões passa por 4 pastas diferentes.</div>
+    <div class="card"><strong>Por funcionalidade</strong>Tudo de missões fica junto; dá para apagar ou extrair um módulo inteiro. Exige disciplina para que um módulo não invada o outro.</div>
+</div>
+<p class="hint">Regra prática: por tipo enquanto houver poucas entidades (a agência tem 3); por funcionalidade quando as pastas por tipo passarem de uns dez arquivos cada. As camadas continuam existindo nos dois casos.</p>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Hexagonal e Clean: a regra da dependência</h2>
+<p>No nosso projeto, o <code>missaoService</code> faz <code>require("../models/missaoModel")</code>, que faz <code>require("pg")</code>. Ou seja: <strong>a regra de negócio depende do banco</strong>. As arquiteturas Hexagonal e Clean invertem essa seta.</p>
+<div class="diagram">   NOSSO PROJETO                              HEXAGONAL / CLEAN
+
+   controller                                  controller (adaptador web)
+       │                                            │
+       ▼                                            ▼
+   missaoService ──require──▶ missaoModel     missaoService ──usa──▶ «porta» repositório de missões
+                                   │                                         ▲
+                                   ▼                                         │ implementa
+                                PostgreSQL                         missaoRepositoryPg (adaptador)
+                                                                             │
+                                                                         PostgreSQL</div>
+<div class="card-grid">
+    <div class="card"><strong>✅ O que se ganha</strong>O service pode ser testado com um repositório falso em memória, sem banco. Trocar PostgreSQL por outro banco não toca nas regras.</div>
+    <div class="card"><strong>💸 O que custa</strong>Mais arquivos, interfaces e "injeção de dependência" (passar o repositório para o service em vez de dar <code>require</code>). Para 3 tabelas, custa mais do que entrega.</div>
+</div>
+<details>
+    <summary>🤔 Então nosso projeto está "errado"?</summary>
+    <p>Não. Ele está no ponto certo para o tamanho dele. Conhecer a Hexagonal serve para reconhecer quando o projeto passou do ponto: quando testar uma regra exige subir o banco inteiro, ou quando a troca de uma biblioteca obriga a mexer nas regras de negócio.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Armadilhas comuns</h2>
+<div class="card-grid">
+    <div class="card"><strong>🍔 Controller gordo</strong>SQL, regras e HTML no controller. É o <code>index.js</code> antigo, só que dividido em arquivos.</div>
+    <div class="card"><strong>🚇 Camada pulada</strong>Um controller que faz <code>pool.query</code> "só desta vez". Uma exceção vira duas, e o model deixa de ser o único dono do SQL.</div>
+    <div class="card"><strong>📮 Service carteiro</strong>Um service que só repassa: <code>listar() { return Model.listar(); }</code>. Camada que não decide nada é só mais um arquivo para abrir.</div>
+    <div class="card"><strong>🔁 Dependência circular</strong>A faz <code>require</code> de B e B faz <code>require</code> de A. No Node, um deles recebe um objeto vazio, e o erro aparece como "<em>X is not a function</em>". Respeitar o sentido das setas evita isso.</div>
+    <div class="card"><strong>🏛️ Arquitetura de catedral</strong>Pastas para tudo antes de ter código para colocar nelas. A estrutura deve acompanhar o tamanho real do projeto.</div>
+    <div class="card"><strong>🙈 Regra só na view</strong>Esconder o botão "Excluir" não é regra de negócio (lembra da Parte 3?). A regra mora no service ou no middleware; a view só reflete.</div>
+</div>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Exercício</span>
+<h2>Em que camada isso mora?</h2>
+<p>Responda antes de abrir. Considere o projeto como está agora (com o <code>missaoService</code>).</p>
+<details><summary>1. <code>SELECT a.*, COUNT(m.id) AS total FROM agentes a LEFT JOIN missoes m …</code> para um ranking</summary><p><strong>Model</strong> (<code>agenteModel.ranking()</code>). Todo SQL mora nos models, por mais complexo que seja.</p></details>
+<details><summary>2. Mostrar a badge vermelha para quem é comandante</summary><p><strong>View</strong>. É apresentação: o dado (<code>usuarioPapel</code>) já chega pronto pelo <code>res.locals</code>.</p></details>
+<details><summary>3. "Missão concluída não pode voltar para em andamento"</summary><p><strong>Service</strong> (<code>missaoService.atualizarStatus</code>). É regra da agência e precisa valer para HTML, API e qualquer outro cliente.</p></details>
+<details><summary>4. Decidir se a resposta é <code>res.render</code> ou <code>res.json</code></summary><p><strong>Controller</strong>. Formato de resposta é assunto de HTTP.</p></details>
+<details><summary>5. Barrar com 401 quem não está logado</summary><p><strong>Middleware</strong> (<code>requireLogin</code>), aplicado na <strong>rota</strong>. Vale igual para muitas rotas e não depende de qual registro está sendo acessado.</p></details>
+<details><summary>6. Barrar com 403 quem não recrutou o agente</summary><p><strong>Service</strong>. Diferente do item 5, depende de buscar o registro no banco para saber o dono. Por isso não cabe num middleware genérico.</p></details>
+<details><summary>7. Guardar a senha com <code>bcrypt.hash</code></summary><p>Hoje está no <code>authController</code>, mas o lugar ideal é um <strong>service</strong> (<code>authService.cadastrar</code>). É o Desafio 1 do próximo slide.</p></details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Exercício</span>
+<h2>Desafios</h2>
+<div class="card-grid">
+    <div class="card"><strong>1. authService</strong>Mova o <code>bcrypt</code> e a verificação de senha do <code>authController</code> para <code>services/authService.js</code>. O controller só deve chamar <code>authService.autenticar(email, senha)</code> e <code>authService.cadastrar(email, senha)</code>.</div>
+    <div class="card"><strong>2. Missão concluída é final</strong>Implemente a regra do início do tutorial no <code>missaoService</code>: missão com status <code>concluída</code> não muda mais (responda 409). Quantos arquivos você precisou alterar?</div>
+    <div class="card"><strong>3. API de missões</strong>Crie <code>GET /api/agentes/:id/missoes</code> respondendo JSON. Faça o <code>tratarErros</code> responder JSON (<code>{ erro: mensagem }</code>) quando <code>req.originalUrl</code> começar com <code>/api</code>.</div>
+    <div class="card"><strong>4. CSRF em todos os formulários</strong>Hoje só o login confere o token. Aplique o <code>verificarCsrf</code> nas rotas <code>POST</code>, <code>PUT</code> e <code>DELETE</code> e inclua o campo oculto nos formulários das views (dica: crie o token no <code>locals.js</code>).</div>
+    <div class="card"><strong>5. Testes automatizados</strong>Instale <code>jest</code> e <code>supertest</code>, importe o <code>app.js</code> (graças ao Passo 1) e transforme a tabela de status do slide de testes em testes que rodam com <code>npm test</code>.</div>
+    <div class="card"><strong>6. Por funcionalidade</strong>Reorganize em <code>src/agentes/</code>, <code>src/missoes/</code> e <code>src/auth/</code>. Os testes do desafio 5 devem continuar passando sem alteração.</div>
+</div>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner" style="text-align:center;">
+            <span class="step-chip chip-success">Conclusão</span>
+            <h2>Arquivo organizado, agência pronta para crescer 🐹🗂️</h2>
+            <p>A agência faz exatamente o que fazia antes. A diferença é que agora cada pedido do comandante tem um endereço certo no código.</p>
+            <ul class="checklist" style="text-align:left; display:inline-block;">
+                <li>Refatorar é mudar a estrutura sem mudar o comportamento: passos pequenos, teste a cada passo</li>
+                <li>Padrão arquitetural organiza o sistema inteiro; padrão de projeto resolve um problema pontual</li>
+                <li>MVC: Model guarda o SQL, View apresenta, Controller coordena a requisição</li>
+                <li>Rotas ligam URL e verbo a middlewares e controllers; <code>app.js</code> monta, <code>index.js</code> liga</li>
+                <li>No Express 5, erros de funções <code>async</code> vão sozinhos para o middleware de erro</li>
+                <li>Service guarda as regras de negócio, sem conhecer <code>req</code> e <code>res</code>; <code>ErroHttp</code> leva o status até a resposta</li>
+                <li>As dependências apontam num só sentido; Hexagonal e Clean levam essa ideia mais longe</li>
+            </ul>
+        </div>
+    </section>
+
+</div>
+
+<div class="controls">
+    <button id="prevBtn">← Anterior</button>
+    <span id="counter">1 / 29</span>
+    <button id="nextBtn">Próximo →</button>
+</div>
+
+<script>
+    const slides = document.querySelectorAll('.slide');
+    const total = slides.length;
+    let current = 0;
+
+    const stepList = document.getElementById('stepList');
+    slides.forEach((slide, i) => {
+        const label = slide.querySelector('h1, h2')?.textContent.trim() || `Slide ${i + 1}`;
+        const li = document.createElement('li');
+        li.textContent = `${i + 1}. ${label}`;
+        li.addEventListener('click', () => { goTo(i); closeMenu(); });
+        stepList.appendChild(li);
+    });
+
+    function goTo(index) {
+        if (index < 0 || index >= total) return;
+        slides[current].classList.remove('active');
+        current = index;
+        slides[current].classList.add('active');
+        updateUI();
+    }
+    function next() { goTo(current + 1); }
+    function prev() { goTo(current - 1); }
+
+    function updateUI() {
+        document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+        document.getElementById('progressFill').style.width = `${((current + 1) / total) * 100}%`;
+        document.querySelectorAll('#stepList li').forEach((li, i) => {
+            li.classList.toggle('current', i === current);
+        });
+        document.getElementById('prevBtn').disabled = current === 0;
+        document.getElementById('nextBtn').disabled = current === total - 1;
+    }
+
+    document.getElementById('nextBtn').addEventListener('click', next);
+    document.getElementById('prevBtn').addEventListener('click', prev);
+
+    document.addEventListener('keydown', (e) => {
+        const menu = document.getElementById('stepMenu');
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+        else if (e.key === 'ArrowLeft') prev();
+        else if (e.key === 'Escape') menu.classList.remove('open');
+    });
+
+    function toggleMenu() { document.getElementById('stepMenu').classList.toggle('open'); }
+    document.getElementById('menuToggle').addEventListener('click', toggleMenu);
+    function closeMenu() { document.getElementById('stepMenu').classList.remove('open'); }
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const code = btn.parentElement.querySelector('code').innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                const original = btn.textContent;
+                btn.textContent = 'Copiado!';
+                setTimeout(() => btn.textContent = original, 1400);
+            });
+        });
+    });
+
+    if (window.hljs) hljs.highlightAll();
+    updateUI();
+</script>
+
+</body>
+</html>
