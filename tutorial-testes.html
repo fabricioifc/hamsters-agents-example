@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutorial: Testes Automatizados</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/css.min.js"></script>
+<style>
+    :root {
+        --bg: #f7f5ef;
+        --bg-alt: #ffffff;
+        --card: #ffffff;
+        --accent: #a85f00;
+        --accent-2: #c0392b;
+        --text: #1f2333;
+        --text-dim: #5b6075;
+        --code-bg: #fafafa;
+        --border: #dde0ea;
+        --success: #1e7d3a;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0; padding: 0; height: 100%;
+        background: radial-gradient(circle at 20% -10%, #fff1d1 0%, var(--bg) 55%);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+    }
+    .progress-bar {
+        position: fixed; top: 0; left: 0; width: 100%; height: 5px;
+        background: var(--border); z-index: 50;
+    }
+    .progress-fill {
+        height: 100%; width: 3.4%;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        transition: width .35s ease;
+    }
+    .menu-toggle {
+        position: fixed; top: 16px; left: 16px; z-index: 60;
+        background: var(--card); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: .9rem;
+    }
+    .menu-toggle:hover { border-color: var(--accent); }
+    .step-menu {
+        position: fixed; top: 0; left: -320px; width: 300px; height: 100%;
+        background: var(--bg-alt); border-right: 1px solid var(--border);
+        z-index: 55; transition: left .3s ease; padding: 70px 0 20px;
+        overflow-y: auto;
+    }
+    .step-menu.open { left: 0; }
+    .step-menu h3 { padding: 0 20px; color: var(--text-dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
+    .step-menu ul { list-style: none; margin: 0; padding: 0; }
+    .step-menu li {
+        padding: 10px 20px; cursor: pointer; font-size: .88rem; color: var(--text-dim);
+        border-left: 3px solid transparent;
+    }
+    .step-menu li:hover { background: rgba(168,95,0,0.08); color: var(--text); }
+    .step-menu li.current { border-left-color: var(--accent); color: var(--accent); background: rgba(168,95,0,0.1); }
+    .deck { position: relative; width: 100%; height: 100vh; }
+    .slide {
+        position: absolute; inset: 0; display: none;
+        flex-direction: column; align-items: center; justify-content: center;
+        padding: 90px 8vw 110px;
+        opacity: 0; transform: translateY(12px);
+        transition: opacity .3s ease, transform .3s ease;
+    }
+    .slide.active { display: flex; opacity: 1; transform: translateY(0); }
+    .slide-inner { max-width: 920px; width: 100%; max-height: 100%; overflow-y: auto; padding-right: 6px; }
+    .step-chip {
+        display: inline-block; background: rgba(168,95,0,.12); color: var(--accent);
+        border: 1px solid rgba(168,95,0,.4); border-radius: 999px;
+        padding: 4px 14px; font-size: .78rem; font-weight: 600; letter-spacing: .05em;
+        text-transform: uppercase; margin-bottom: 14px;
+    }
+    .chip-danger { background: rgba(192,57,43,.12); color: var(--accent-2); border-color: rgba(192,57,43,.4); }
+    .chip-success { background: rgba(30,125,58,.12); color: var(--success); border-color: rgba(30,125,58,.4); }
+    h1 { font-size: 2.6rem; margin: 0 0 10px; }
+    h2 { font-size: 1.9rem; margin: 0 0 18px; line-height: 1.25; }
+    p, li { font-size: 1.05rem; line-height: 1.55; color: var(--text); }
+    .subtitle { color: var(--text-dim); font-size: 1.15rem; margin-bottom: 6px; }
+    .title-slide h1 { font-size: 3.2rem; }
+    .title-slide .emoji { font-size: 4rem; margin-bottom: 10px; }
+    .card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
+    .card {
+        background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+        padding: 16px 18px;
+    }
+    .card > strong:first-child { color: var(--accent); display: block; margin-bottom: 4px; }
+    pre {
+        background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+        padding: 14px 16px; overflow-x: auto; margin: 14px 0 6px; position: relative;
+        font-size: .86rem;
+    }
+    pre code { font-family: "Cascadia Code", Consolas, "Courier New", monospace; }
+    .code-block { position: relative; }
+    .code-label {
+        position: absolute; top: -11px; left: 14px; background: var(--accent); color: #ffffff;
+        font-size: .68rem; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+        text-transform: uppercase; letter-spacing: .04em; z-index: 2;
+    }
+    .copy-btn {
+        position: absolute; top: 8px; right: 8px; background: var(--border); color: var(--text-dim);
+        border: none; border-radius: 6px; padding: 5px 10px; font-size: .72rem; cursor: pointer;
+        z-index: 2;
+    }
+    .copy-btn:hover { background: var(--accent); color: #ffffff; }
+    details {
+        background: rgba(168,95,0,.06); border: 1px solid rgba(168,95,0,.25);
+        border-radius: 10px; padding: 10px 16px; margin-top: 14px;
+    }
+    details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+    details p { margin: 10px 0 2px; color: var(--text-dim); font-size: .95rem; }
+    .diagram {
+        background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+        padding: 16px; font-family: Consolas, monospace; font-size: .85rem; white-space: pre;
+        color: var(--success); overflow-x: auto;
+    }
+    .table-wrap { overflow-x: auto; margin: 14px 0 6px; }
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: .88rem; background: var(--card); }
+    .cmp-table th, .cmp-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .cmp-table th { color: var(--text-dim); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; }
+    .cmp-table td.bad { color: var(--accent-2); font-weight: 600; }
+    .cmp-table td.warn { color: var(--accent); font-weight: 600; }
+    .cmp-table td.good { color: var(--success); font-weight: 600; }
+    .checklist { list-style: none; padding: 0; margin-top: 16px; }
+    .checklist li { padding: 8px 0 8px 30px; position: relative; border-bottom: 1px dashed var(--border); }
+    .checklist li::before { content: "✓"; position: absolute; left: 0; color: var(--success); font-weight: 700; }
+    .controls {
+        position: fixed; bottom: 0; left: 0; width: 100%; z-index: 55;
+        display: flex; align-items: center; justify-content: center; gap: 16px;
+        padding: 16px; background: linear-gradient(0deg, var(--bg) 60%, transparent);
+    }
+    .controls button {
+        background: var(--card); color: var(--text); border: 1px solid var(--border);
+        border-radius: 8px; padding: 10px 18px; cursor: pointer; font-size: .92rem;
+    }
+    .controls button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .controls button:disabled { opacity: .35; cursor: default; }
+    #counter { color: var(--text-dim); font-size: .9rem; min-width: 60px; text-align: center; }
+    .hint { color: var(--text-dim); font-size: .82rem; margin-top: 10px; }
+    kbd {
+        background: var(--border); border-radius: 4px; padding: 1px 6px; font-size: .8rem;
+        border-bottom: 2px solid #b8bccb;
+    }
+    a { color: var(--accent); }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+    .chip-info { background: rgba(44,123,229,.12); color: #2c7be5; border-color: rgba(44,123,229,.4); }
+    .card-grid.three { grid-template-columns: repeat(3, 1fr); }
+    .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:1px 8px; border-radius:999px; margin-left:4px; vertical-align:middle; }
+    .tag-401 { background:#fff3cd; color:#8a6100; }
+    .tag-403 { background:#fde2e0; color:#c0392b; }
+    .tag-404 { background:#e8eaf0; color:#5b6075; }
+    .analogy {
+        background: rgba(44,123,229,.06); border: 1px solid rgba(44,123,229,.25);
+        border-left: 4px solid #2c7be5; border-radius: 10px; padding: 12px 16px; margin: 14px 0;
+    }
+    .analogy > strong:first-child { color: #2c7be5; display: block; margin-bottom: 4px; }
+    @media (max-width: 760px) { .card-grid, .card-grid.three { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<button class="menu-toggle" id="menuToggle">☰ Passos</button>
+
+<nav class="step-menu" id="stepMenu">
+    <h3>Índice do tutorial</h3>
+    <ul id="stepList"></ul>
+</nav>
+
+<div class="deck" id="deck">
+
+    <section class="slide active title-slide">
+        <div class="slide-inner" style="text-align:center;">
+<div class="emoji">🐹🧪🔍</div>
+<h1>Operação Contraespionagem</h1>
+<p class="subtitle">Testes automatizados na Agência de Hamsters Espiões</p>
+<p class="hint">Parte 5 · Use <kbd>←</kbd> <kbd>→</kbd> ou os botões abaixo para navegar · <kbd>☰ Passos</kbd> abre o índice</p>
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Visão geral</span>
+<h2>O que vamos construir</h2>
+<p>A Parte 4 terminou com uma tabela de status esperados e uma bateria de <code>fetch</code> no console do navegador, conferidas <strong>à mão</strong>. Hoje essa conferência vira código: um comando, <kbd>npm test</kbd>, verifica a agência inteira em menos de um segundo, sem navegador e sem banco de dados.</p>
+<div class="card-grid">
+    <div class="card"><strong>🧪 Jest</strong>A ferramenta que encontra, executa e julga os testes: passou ou falhou, e por quê</div>
+    <div class="card"><strong>🧩 Testes unitários</strong>As regras de permissão da Parte 3 e o <code>missaoService</code> da Parte 4, testados peça por peça</div>
+    <div class="card"><strong>🎭 Dublês de teste</strong>Models de mentira que respondem o que o teste mandar: nada de PostgreSQL nos testes</div>
+    <div class="card"><strong>🌐 Supertest</strong>Requisições HTTP de verdade contra o <code>app.js</code>, com login, sessão e token CSRF</div>
+    <div class="card"><strong>📊 Cobertura</strong>Um mapa do código que os testes visitaram, e do que ficou sem vigilância</div>
+    <div class="card"><strong>🔴🟢 TDD</strong>Uma regra nova da agência escrita com o teste primeiro e o código depois</div>
+</div>
+<p class="hint">Ponto de partida: o projeto da Parte 4 (MVC, <code>missaoService</code>, <code>ErroHttp</code> e o <code>app.js</code> separado do <code>index.js</code>). É o Desafio 5 da Parte 4, agora passo a passo.</p>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Por que testar automaticamente?</h2>
+<p>Um <strong>teste automatizado</strong> é um programa que verifica outro programa. Ele executa o código com uma entrada conhecida e compara o resultado obtido com o resultado esperado. Se forem diferentes, avisa.</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th></th><th>Teste manual (Parte 4)</th><th>Teste automatizado (hoje)</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Quem confere</strong></td><td>Você, lendo os números no console</td><td class="good">O Jest, comparando esperado × obtido</td></tr>
+        <tr><td><strong>Tempo</strong></td><td class="bad">Minutos: logar como Fofucho, abrir o console, colar, ler</td><td class="good">Menos de 1 segundo</td></tr>
+        <tr><td><strong>Repetição</strong></td><td class="bad">Ninguém refaz tudo a cada mudança</td><td class="good">Roda a cada salvamento, se você quiser</td></tr>
+        <tr><td><strong>Precisa de</strong></td><td>Servidor no ar, banco no ar, navegador</td><td class="good">Só o Node</td></tr>
+        <tr><td><strong>Esquecimento</strong></td><td class="bad">"Esse caso eu não testei de novo…"</td><td class="good">Todo caso escrito roda sempre</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="analogy"><strong>✈️ Analogia: o checklist pré-voo</strong>Antes de cada decolagem, o piloto percorre uma lista de verificação, mesmo depois de milhares de voos. Não é falta de confiança na própria memória: é que esquecer um item custa caro demais. Os testes são o checklist da agência antes de cada missão (cada <code>git push</code>).</div>
+<details>
+    <summary>🤔 A bateria do console da Parte 4 não era um teste?</summary>
+    <p>Era, mas um teste <em>manual assistido</em>: o script disparava as requisições, e quem decidia se estava certo era você, lendo "403" e lembrando que o esperado era 403. Num teste automatizado, o esperado está escrito no próprio teste. O computador decide, e você só lê a palavra PASS ou FAIL.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Regressão: o bug que volta</h2>
+<p><strong>Regressão</strong> é quando uma mudança quebra algo que já funcionava. Ninguém quis quebrar: alguém mexeu em A e, sem perceber, estragou B.</p>
+<div class="analogy"><strong>🔧 Analogia: o encanador desastrado</strong>Você chama alguém para consertar a pia da cozinha. Ele conserta, mas fecha o registro do banheiro. Sem alguém que "abra a torneira do banheiro" depois do serviço, você só descobre na hora do banho. Testes automatizados são alarmes espalhados pela casa: qualquer cômodo que pare de funcionar dispara um aviso.</div>
+<p>Exemplo real na agência: no <code>permissoes.js</code>, alguém resolve "simplificar" esta linha da Parte 3:</p>
+<div class="code-block">
+    <span class="code-label">src/config/permissoes.js · tentação</span>
+    <pre><code class="language-javascript">// ANTES (Parte 3)
+const lista = Object.hasOwn(PERMISSOES, papel) ? PERMISSOES[papel] : [];
+
+// DEPOIS (parece igual, é mais curto…)
+const lista = PERMISSOES[papel] || [];</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>Parece inofensivo, e as telas continuam funcionando. No Passo 4 você vai ver um teste apontar exatamente o que essa troca quebrou.</p>
+<div class="card-grid">
+    <div class="card"><strong>🛟 Rede de segurança</strong>Refatorações como a da Parte 4 ficam seguras: se algum status mudar, um teste avisa</div>
+    <div class="card"><strong>📖 Documentação viva</strong>"agente NÃO pode excluir missão" é um nome de teste e também uma regra da agência, escrita e verificada</div>
+</div>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Anatomia de um teste: AAA</h2>
+<p>Todo teste bem escrito tem três partes, sempre nesta ordem:</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Etapa</th><th>O que faz</th><th>Na missão</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Arrange</strong> (preparar)</td><td>Monta os dados e o cenário</td><td>Vestir o disfarce e separar o equipamento</td></tr>
+        <tr><td><strong>Act</strong> (agir)</td><td>Executa o código testado, uma única vez</td><td>Fazer a infiltração</td></tr>
+        <tr><td><strong>Assert</strong> (verificar)</td><td>Compara o resultado obtido com o esperado</td><td>Conferir o relatório da missão</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="code-block">
+    <span class="code-label">exemplo</span>
+    <pre><code class="language-javascript">test("comandante pode excluir missão", () =&gt; {
+    // Arrange (preparar)
+    const papel = "comandante";
+    const permissao = "missao:excluir";
+
+    // Act (agir)
+    const resultado = temPermissao(papel, permissao);
+
+    // Assert (verificar)
+    expect(resultado).toBe(true);
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>A linha <code>expect(resultado).toBe(true)</code> é a <strong>asserção</strong>: a afirmação que precisa ser verdadeira para o teste passar. <code>toBe</code> é um <strong>matcher</strong>, o "critério de comparação".</p>
+<details>
+    <summary>🚨 Um teste sem asserção sempre passa</summary>
+    <p>Se o teste só chama <code>temPermissao(...)</code> e não tem <code>expect</code>, ele passa mesmo que a função devolva qualquer coisa. É como um detector de metais que nunca apita: parece ótimo, ninguém é barrado, e ele não protege ninguém. Hábito para a vida: faça cada teste novo <strong>falhar uma vez de propósito</strong> (troque o <code>true</code> por <code>false</code>) e confirme que ele apita.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Os três níveis de teste</h2>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Nível</th><th>O que verifica</th><th>Velocidade</th><th>Na agência</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Unitário</strong></td><td>Uma função ou módulo, isolado do resto</td><td class="good">milissegundos</td><td><code>temPermissao</code>, <code>missaoService</code> com models falsos</td></tr>
+        <tr><td><strong>Integração</strong></td><td>Várias peças funcionando juntas</td><td class="warn">décimos de segundo</td><td>Rota + middlewares + controller + service + <code>tratarErros</code></td></tr>
+        <tr><td><strong>Ponta a ponta (E2E)</strong></td><td>O sistema inteiro, pelo navegador, com banco real</td><td class="bad">segundos</td><td>Um robô loga como Fofucho, cria a missão e a vê na tela</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="diagram">                 /\
+                /E2E\          poucos · lentos · caros · muito realistas
+               /------\
+              /Integra-\       alguns
+             /   ção    \
+            /------------\
+           /  Unitários   \    muitos · rápidos · baratos · apontam o erro exato
+          /________________\</div>
+<div class="analogy"><strong>🕵️ Analogia: o treinamento da agência</strong>Os recrutas testam cada gadget dezenas de vezes por dia no laboratório: a caneta-câmera fotografa? (unitário). Uma vez por semana a equipe ensaia junta: o agente consegue usar a caneta de luva? (integração). A simulação completa, com helicóptero e cofre falso, acontece raramente, porque custa caro (E2E). Ninguém treina só com simulações completas, e ninguém vai a campo tendo testado só os gadgets.</div>
+<p class="hint">Hoje praticamos a base e o meio da pirâmide. O topo (Playwright) fica nos desafios.</p>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Vocabulário do QG de testes</h2>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Termo</th><th>Significado</th><th>No Jest</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Caso de teste</strong></td><td>Uma verificação de um comportamento</td><td><code>test("...", () =&gt; { })</code></td></tr>
+        <tr><td><strong>Suíte</strong></td><td>Um grupo de casos sobre o mesmo assunto</td><td><code>describe("...", () =&gt; { })</code></td></tr>
+        <tr><td><strong>Asserção</strong></td><td>A afirmação que precisa ser verdadeira</td><td><code>expect(valor)</code></td></tr>
+        <tr><td><strong>Matcher</strong></td><td>O critério da comparação</td><td><code>toBe</code>, <code>toEqual</code>, <code>toContain</code>, <code>toThrow</code></td></tr>
+        <tr><td><strong>Fixture</strong></td><td>Dados preparados para o teste</td><td>o objeto <code>fofucho = { usuarioId: 2, papel: "agente" }</code></td></tr>
+        <tr><td><strong>Dublê</strong></td><td>Uma peça falsa no lugar de uma real</td><td><code>jest.mock</code>, <code>jest.fn</code>, <code>jest.spyOn</code></td></tr>
+        <tr><td><strong>Hook</strong></td><td>Código que roda antes ou depois dos testes</td><td><code>beforeEach</code>, <code>beforeAll</code>, <code>afterEach</code></td></tr>
+        <tr><td><strong>Teste instável</strong> (<em>flaky</em>)</td><td>Às vezes passa, às vezes falha, sem mudança no código</td><td>sintoma de teste que depende de rede, relógio ou ordem</td></tr>
+    </tbody>
+</table>
+</div>
+<details>
+    <summary>💡 Os matchers mais usados</summary>
+    <p><code>toBe</code> compara com <code>===</code> (números, textos, booleanos). <code>toEqual</code> compara o <em>conteúdo</em> de objetos e arrays: <code>{ id: 1 } === { id: 1 }</code> é <code>false</code>, porque são dois objetos diferentes na memória, como dois passaportes idênticos que ainda são documentos distintos. <code>toMatchObject</code> confere só algumas propriedades. <code>.not</code> inverte qualquer matcher: <code>expect(x).not.toBe(3)</code>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 1</span>
+<h2>Montando o laboratório: Jest e Supertest</h2>
+<p>Na raiz do projeto, instale as duas ferramentas como dependências de desenvolvimento:</p>
+<div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">npm install --save-dev jest supertest</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>No <code>package.json</code>, troque o script <code>test</code> e acrescente a configuração do Jest:</p>
+<div class="code-block">
+    <span class="code-label">package.json · trechos</span>
+    <pre><code class="language-json">{
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFiles": ["&lt;rootDir&gt;/tests/setup.js"]
+  }
+}</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">tests/setup.js · arquivo novo</span>
+    <pre><code class="language-javascript">// tests/setup.js — roda antes de cada arquivo de teste
+// O config/session.js exige esta variável; nos testes, qualquer valor serve.
+process.env.SESSION_SECRET = "segredo-usado-so-nos-testes";
+process.env.DOTENV_CONFIG_QUIET = "true";   // o dotenv 17 imprime dicas a cada require; aqui, silêncio</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><div class="diagram">tests/
+├── setup.js                      prepara o ambiente
+├── unit/                         testes unitários
+│   ├── permissoes.test.js
+│   └── missaoService.test.js
+└── integration/                  testes de integração (HTTP)
+    ├── rotasPublicas.test.js
+    └── autorizacao.test.js</div>
+<details>
+    <summary>🤔 Por que o SESSION_SECRET no setup.js?</summary>
+    <p>O <code>config/session.js</code> lança erro se a variável não existir. No dia a dia quem carrega o <code>.env</code> é o <code>src/index.js</code>, mas os testes importam só o <code>app.js</code> (graças ao Passo 1 da Parte 4). O <code>setup.js</code> roda antes de cada arquivo de teste e define um segredo que só existe nos testes. Assim os testes não dependem do <code>.env</code> de cada máquina.</p>
+</details>
+<details>
+    <summary>💡 Por que --save-dev?</summary>
+    <p>Ele registra as ferramentas em <code>devDependencies</code>. Elas servem para desenvolver, não para rodar a agência: num servidor de produção, <code>npm install --omit=dev</code> nem as baixa. O Jest procura sozinho os arquivos terminados em <code>.test.js</code>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 2</span>
+<h2>Primeiro teste: as permissões da Parte 3</h2>
+<p>Antes, um ajuste pequeno: o <code>logger</code> imprime cada requisição, e nos testes de integração isso vira centenas de linhas no terminal. O Jest define <code>NODE_ENV=test</code> automaticamente; basta usar isso.</p>
+<div class="code-block">
+    <span class="code-label">src/middlewares/logger.js</span>
+    <pre><code class="language-javascript">// src/middlewares/logger.js — registra cada requisição no terminal
+module.exports = (req, res, next) =&gt; {
+    // O Jest define NODE_ENV=test: durante os testes, o terminal fica limpo
+    if (process.env.NODE_ENV !== "test") {
+        console.log(`${req.method} ${req.url}`);
+    }
+    next();
+};</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><p>Agora o primeiro alvo: o <code>permissoes.js</code>. Lembra do <code>node -e</code> da Parte 4, que imprimia <code>true</code> e <code>false</code> no terminal? Ele vira teste de verdade. São <strong>funções puras</strong>: recebem dados, devolvem dados, não acessam banco nem rede. É o tipo de código mais fácil de testar.</p>
+<div class="code-block">
+    <span class="code-label">tests/unit/permissoes.test.js · arquivo novo</span>
+    <pre><code class="language-javascript">// tests/unit/permissoes.test.js — regras de autorização da Parte 3
+const { temPermissao, podeGerenciarAgente } = require("../../src/config/permissoes");
+
+describe("temPermissao", () =&gt; {
+    test("comandante pode excluir missão", () =&gt; {
+        // Arrange (preparar)
+        const papel = "comandante";
+        const permissao = "missao:excluir";
+
+        // Act (agir)
+        const resultado = temPermissao(papel, permissao);
+
+        // Assert (verificar)
+        expect(resultado).toBe(true);
+    });
+
+    test("agente NÃO pode excluir missão", () =&gt; {
+        expect(temPermissao("agente", "missao:excluir")).toBe(false);
+    });
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">npm test</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="diagram"> PASS  tests/unit/permissoes.test.js
+  temPermissao
+    ✓ comandante pode excluir missão (2 ms)
+    ✓ agente NÃO pode excluir missão
+
+Tests:       2 passed, 2 total</div>
+<details>
+    <summary>🧪 Faça o teste falhar de propósito</summary>
+    <p>Troque <code>toBe(true)</code> por <code>toBe(false)</code> no primeiro teste e rode de novo. O Jest mostra <code>Expected: false</code> e <code>Received: true</code>, com a linha exata. Leia a mensagem com calma: é assim que um teste vai falar com você quando encontrar um bug de verdade. Depois desfaça a troca.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 3</span>
+<h2>Uma tabela de casos com test.each</h2>
+<p>A matriz de permissões tem 2 papéis e 5 permissões. Escrever um <code>test</code> para cada combinação seria copiar e colar a mesma estrutura. O <code>test.each</code> recebe uma tabela e executa o mesmo teste para cada linha. Acrescente ao mesmo arquivo:</p>
+<div class="code-block">
+    <span class="code-label">tests/unit/permissoes.test.js · continuação</span>
+    <pre><code class="language-javascript">describe("matriz de permissões (RBAC)", () =&gt; {
+    test.each([
+        ["agente",     "agente:criar",     true],
+        ["agente",     "agente:aposentar", false],
+        ["agente",     "missao:criar",     true],
+        ["agente",     "missao:atualizar", true],
+        ["agente",     "missao:excluir",   false],
+        ["comandante", "agente:criar",     true],
+        ["comandante", "agente:aposentar", true],
+        ["comandante", "missao:excluir",   true],
+    ])("%s + %s → %s", (papel, permissao, esperado) =&gt; {
+        expect(temPermissao(papel, permissao)).toBe(esperado);
+    });
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>Cada linha vira um teste com nome próprio na saída: <code>✓ agente + missao:excluir → false</code>. Os <code>%s</code> do nome são trocados pelos valores da linha, na ordem.</p>
+<div class="analogy"><strong>🪪 Analogia: o quadro de crachás da portaria</strong>A portaria do QG tem um quadro: cada papel, cada porta, liberado ou não. O <code>test.each</code> é o segurança que percorre o quadro inteiro tentando abrir cada porta com cada crachá, e anota se o resultado bate com o quadro.</div>
+<details>
+    <summary>🤔 Isso não é repetir a matriz PERMISSOES dentro do teste?</summary>
+    <p>De propósito. O teste é uma segunda fonte de verdade, escrita por alguém que leu a <em>regra da agência</em>, não o código. Se alguém acrescentar <code>"missao:excluir"</code> ao papel <code>agente</code> por engano, o código e o teste passam a discordar, e o teste avisa. Se a mudança foi intencional, atualiza-se o teste no mesmo commit: a mudança de regra fica registrada e revisável.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Classes de equivalência e valores-limite</h2>
+<p>Não dá para testar todas as entradas possíveis. A saída é agrupar as entradas em <strong>classes</strong> que o código trata do mesmo jeito e testar um representante de cada uma, com atenção especial às <strong>bordas</strong> entre as classes.</p>
+<div class="card-grid">
+    <div class="analogy" style="margin:0;"><strong>🍪 Classes: a fábrica de biscoitos</strong>Ninguém come todos os biscoitos do lote: prova-se um de cada fornada. Se um biscoito da fornada 3 está queimado, provavelmente a fornada 3 inteira está.</div>
+    <div class="analogy" style="margin:0;"><strong>🎢 Limites: o brinquedo do parque</strong>A placa diz "altura mínima 1,20 m". O fiscal atento não mede crianças de 1,50 m: mede as de 1,19 m e 1,20 m, porque é ali que a régua engana.</div>
+</div>
+<p>Aplicando ao <code>lerId</code> do <code>missaoService</code>, que aceita só inteiros a partir de 1:</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Classe</th><th>Representantes</th><th>Esperado</th></tr></thead>
+    <tbody>
+        <tr><td>Inteiro positivo</td><td><code>"1"</code> (a borda!), <code>"42"</code></td><td class="good">aceito</td></tr>
+        <tr><td>Zero e negativos</td><td><code>"0"</code> (a outra borda!), <code>"-1"</code></td><td class="bad">404</td></tr>
+        <tr><td>Número quebrado</td><td><code>"1.5"</code></td><td class="bad">404</td></tr>
+        <tr><td>Não é número</td><td><code>"abc"</code>, <code>""</code></td><td class="bad">404</td></tr>
+    </tbody>
+</table>
+</div>
+<p>Um <code>&lt; 1</code> trocado por <code>&lt; 0</code> passa despercebido em qualquer teste com <code>"42"</code> ou <code>"-5"</code>. Só o <code>"0"</code> o denuncia.</p>
+<details>
+    <summary>🧪 E para o papel do usuário, quais são as classes?</summary>
+    <p>Papéis válidos (<code>"agente"</code>, <code>"comandante"</code>), ausência de papel (<code>undefined</code>, visitante), texto que não é papel (<code>"hacker"</code>, <code>"Comandante"</code> com maiúscula) e uma classe traiçoeira: nomes que <strong>já existem em todo objeto JavaScript</strong>, como <code>"toString"</code> e <code>"constructor"</code>. É ela que pega a "simplificação" do slide da regressão.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 4</span>
+<h2>Papéis estranhos e o dono do agente</h2>
+<p>Acrescente ao <code>permissoes.test.js</code> as classes de papéis inválidos e os testes da regra do dono:</p>
+<div class="code-block">
+    <span class="code-label">tests/unit/permissoes.test.js · continuação</span>
+    <pre><code class="language-javascript">describe("papéis estranhos não ganham nenhuma permissão", () =&gt; {
+    test.each([
+        undefined,       // visitante sem sessão
+        "",
+        "hacker",
+        "Comandante",    // maiúscula
+        "toString",      // existe em todo objeto JavaScript!
+        "constructor",
+    ])("papel %p", (papel) =&gt; {
+        expect(temPermissao(papel, "agente:criar")).toBe(false);
+    });
+});
+
+describe("podeGerenciarAgente", () =&gt; {
+    const fofucho = { usuarioId: 2, papel: "agente" };
+    const comandante = { usuarioId: 1, papel: "comandante" };
+
+    test("agente gerencia quem ele recrutou", () =&gt; {
+        expect(podeGerenciarAgente(fofucho, { criado_por: 2 })).toBe(true);
+    });
+
+    test("agente NÃO gerencia agente recrutado por outro", () =&gt; {
+        expect(podeGerenciarAgente(fofucho, { criado_por: 3 })).toBe(false);
+    });
+
+    test("comandante gerencia qualquer agente", () =&gt; {
+        expect(podeGerenciarAgente(comandante, { criado_por: 3 })).toBe(true);
+    });
+
+    test("agente sem dono registrado só pode ser gerenciado pelo comandante", () =&gt; {
+        expect(podeGerenciarAgente(fofucho, { criado_por: null })).toBe(false);
+        expect(podeGerenciarAgente(comandante, { criado_por: null })).toBe(true);
+    });
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p><strong>Experimento:</strong> faça a "simplificação" do slide da regressão (<code>PERMISSOES[papel] || []</code>) e rode <kbd>npm test</kbd>:</p>
+<div class="diagram" style="color: var(--accent-2);"> FAIL  tests/unit/permissoes.test.js
+  ● papéis estranhos não ganham nenhuma permissão › papel "toString"
+
+    TypeError: lista.includes is not a function
+
+      19 | function temPermissao(papel, permissao) {
+      20 |     const lista = PERMISSOES[papel] || [];
+    &gt; 21 |     return lista.includes(permissao);
+         |                  ^
+
+Tests:       2 failed, 18 passed, 20 total</div>
+<details>
+    <summary>🔍 Por que "toString" quebrou?</summary>
+    <p>Todo objeto JavaScript herda <code>toString</code> e <code>constructor</code> do <code>Object.prototype</code>. Então <code>PERMISSOES["toString"]</code> não é <code>undefined</code>: é uma função. O <code>|| []</code> não entra em ação, e <code>função.includes(...)</code> explode. Na aplicação, isso seria um erro 500 provocado por quem conseguisse gravar um papel estranho na sessão. O <code>Object.hasOwn</code> da Parte 3 olha só as propriedades do próprio objeto. Desfaça a troca: o teste acabou de justificar uma linha que parecia exagero.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Dublês de teste: tirando o banco de cena</h2>
+<p>O <code>missaoService</code> não é puro: ele chama <code>Agente.buscarPorId</code> e <code>Missao.criar</code>, que falam com o PostgreSQL. Testar com o banco real deixaria o teste lento, dependente do Docker no ar e sujando os dados a cada execução. E o que queremos testar é <strong>a regra</strong> ("só o dono cria missão"), não o PostgreSQL.</p>
+<p>A saída é colocar um <strong>dublê de teste</strong> (<em>test double</em>) no lugar do model: um objeto falso, com as mesmas funções, cujo comportamento o teste controla.</p>
+<div class="analogy"><strong>🎬 Analogia: o dublê de cinema</strong>Na cena em que o herói salta do prédio, quem pula é o dublê. O filme não está testando se o ator sobrevive à queda; está filmando a cena. No teste, o banco é a parte perigosa e cara: o dublê entra no lugar dele e faz exatamente o que o roteiro manda.</div>
+<div class="analogy"><strong>🕵️ Analogia: o informante plantado</strong>A agência quer saber se o Fofucho respeita o protocolo quando o informante diz "esse agente é do Bolinha". Em vez de esperar isso acontecer em campo, planta-se um informante que diz exatamente essa frase. Depois confere-se a reação do Fofucho (403?) e com quem ele falou (tentou gravar a missão?).</div>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Tipo</th><th>O que faz</th><th>No Jest</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Stub</strong></td><td>Devolve uma resposta pronta</td><td><code>Agente.buscarPorId.mockResolvedValue({ ... })</code></td></tr>
+        <tr><td><strong>Mock</strong></td><td>Registra como foi chamado, para conferir depois</td><td><code>expect(Missao.criar).toHaveBeenCalledWith(...)</code></td></tr>
+        <tr><td><strong>Spy</strong></td><td>Observa uma função real, podendo silenciá-la</td><td><code>jest.spyOn(console, "error")</code></td></tr>
+        <tr><td><strong>Fake</strong></td><td>Uma implementação simplificada que funciona de verdade</td><td>um "banco" de usuários num objeto (Passo 8)</td></tr>
+    </tbody>
+</table>
+</div>
+<details>
+    <summary>🔗 Lembra da Hexagonal, na Parte 4?</summary>
+    <p>O slide "Hexagonal e Clean" dizia que inverter a dependência permitiria testar o service "com um repositório falso em memória, sem banco". O <code>jest.mock</code> chega ao mesmo resultado sem interfaces: ele intercepta o <code>require</code> e entrega o dublê no lugar do arquivo real. Prático para projetos do nosso tamanho; em projetos grandes, a injeção de dependência deixa essa troca explícita no código.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 5</span>
+<h2>Testando o missaoService sem banco</h2>
+<div class="code-block">
+    <span class="code-label">tests/unit/missaoService.test.js · arquivo novo (parte 1)</span>
+    <pre><code class="language-javascript">// tests/unit/missaoService.test.js — regras de negócio, sem banco de dados
+jest.mock("../../src/models/agenteModel");   // troca o model real por um dublê
+jest.mock("../../src/models/missaoModel");
+
+const Agente = require("../../src/models/agenteModel");   // agora é o dublê
+const Missao = require("../../src/models/missaoModel");
+const missaoService = require("../../src/services/missaoService");
+const ErroHttp = require("../../src/utils/ErroHttp");
+
+const fofucho = { usuarioId: 2, papel: "agente" };
+const comandante = { usuarioId: 1, papel: "comandante" };
+
+beforeEach(() =&gt; {
+    jest.resetAllMocks();   // cada teste começa com dublês "zerados"
+});
+
+describe("missaoService.criar", () =&gt; {
+    test("cria a missão para um agente recrutado pelo próprio usuário", async () =&gt; {
+        // Arrange: o dublê responde que o agente 1 foi recrutado pelo Fofucho (id 2)
+        Agente.buscarPorId.mockResolvedValue({ id: 1, nome: "Fofucho", criado_por: 2 });
+
+        // Act
+        const agenteId = await missaoService.criar(fofucho, "1", { titulo: "  Roubar sementes  " });
+
+        // Assert: o resultado e a "conversa" com o model
+        expect(agenteId).toBe(1);
+        expect(Missao.criar).toHaveBeenCalledWith({
+            titulo: "Roubar sementes",
+            status: "em andamento",
+            agenteId: 1
+        });
+    });
+
+    test("recusa título vazio com 400, sem consultar o banco", async () =&gt; {
+        await expect(missaoService.criar(fofucho, "1", { titulo: "   " }))
+            .rejects.toMatchObject({ status: 400 });
+
+        expect(Agente.buscarPorId).not.toHaveBeenCalled();
+    });
+
+    test("responde 404 quando o agente não existe", async () =&gt; {
+        Agente.buscarPorId.mockResolvedValue(undefined);
+
+        await expect(missaoService.criar(fofucho, "77", { titulo: "Espionar os gatos" }))
+            .rejects.toMatchObject({ status: 404, message: "Agente não encontrado." });
+    });
+
+    test("barra com 403 quem não recrutou o agente, e NÃO grava nada", async () =&gt; {
+        Agente.buscarPorId.mockResolvedValue({ id: 2, nome: "Bolinha", criado_por: 3 });
+
+        const promessa = missaoService.criar(fofucho, "2", { titulo: "Espionar os gatos" });
+
+        await expect(promessa).rejects.toThrow(ErroHttp);
+        await expect(promessa).rejects.toMatchObject({ status: 403 });
+        expect(Missao.criar).not.toHaveBeenCalled();
+    });
+
+    test("comandante cria missão para agente de qualquer recrutador", async () =&gt; {
+        Agente.buscarPorId.mockResolvedValue({ id: 2, nome: "Bolinha", criado_por: 3 });
+
+        await expect(missaoService.criar(comandante, "2", { titulo: "Vigiar o gato" }))
+            .resolves.toBe(2);
+        expect(Missao.criar).toHaveBeenCalledTimes(1);
+    });
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><div class="card-grid">
+    <div class="card"><strong>🎭 jest.mock(caminho)</strong>Troca o módulo inteiro por um dublê em que cada função é um <code>jest.fn()</code> que devolve <code>undefined</code>. Vale também para o <code>require</code> feito <em>dentro</em> do <code>missaoService</code>.</div>
+    <div class="card"><strong>🧹 resetAllMocks no beforeEach</strong>Apaga as respostas configuradas e o histórico de chamadas. Cada teste começa do zero e não depende do anterior.</div>
+    <div class="card"><strong>⏳ async / await</strong>O service devolve Promises, então o teste é <code>async</code> e espera o resultado com <code>await</code>.</div>
+    <div class="card"><strong>🚫 .not.toHaveBeenCalled()</strong>Verifica o que <strong>não</strong> pode acontecer. Um 403 que grava a missão mesmo assim é uma falha grave de segurança.</div>
+</div>
+<details>
+    <summary>💡 rejects.toMatchObject e o ErroHttp</summary>
+    <p>O service avisa problemas lançando <code>ErroHttp</code>. Para uma função <code>async</code>, isso vira uma Promise rejeitada. <code>await expect(promessa).rejects.toMatchObject({ status: 403 })</code> confere que ela rejeitou com um erro cujo <code>status</code> é 403. Repare que o teste do service fala em 403 sem nenhum <code>req</code> ou <code>res</code>: é a separação da Parte 4 pagando dividendos.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 6</span>
+<h2>atualizarStatus e os IDs na borda</h2>
+<div class="code-block">
+    <span class="code-label">tests/unit/missaoService.test.js · parte 2</span>
+    <pre><code class="language-javascript">// tests/unit/missaoService.test.js — continuação (mesmo arquivo)
+
+describe("missaoService.atualizarStatus", () =&gt; {
+    test("conclui a missão de um agente do próprio usuário", async () =&gt; {
+        Missao.buscarComDono.mockResolvedValue({ id: 1, agente_id: 1, criado_por: 2 });
+
+        const agenteId = await missaoService.atualizarStatus(fofucho, "1", " concluída ");
+
+        expect(agenteId).toBe(1);
+        expect(Missao.atualizarStatus).toHaveBeenCalledWith(1, "concluída");
+    });
+
+    test("status vazio responde 400", async () =&gt; {
+        await expect(missaoService.atualizarStatus(fofucho, "1", ""))
+            .rejects.toMatchObject({ status: 400 });
+    });
+
+    test("missão inexistente responde 404", async () =&gt; {
+        Missao.buscarComDono.mockResolvedValue(undefined);
+
+        await expect(missaoService.atualizarStatus(fofucho, "999", "concluída"))
+            .rejects.toMatchObject({ status: 404 });
+    });
+
+    test("missão de agente de outro recrutador responde 403", async () =&gt; {
+        Missao.buscarComDono.mockResolvedValue({ id: 2, agente_id: 2, criado_por: 3 });
+
+        await expect(missaoService.atualizarStatus(fofucho, "2", "concluída"))
+            .rejects.toMatchObject({ status: 403 });
+        expect(Missao.atualizarStatus).not.toHaveBeenCalled();
+    });
+});
+
+describe("IDs inválidos viram 404 antes de tocar no banco", () =&gt; {
+    test.each(["0", "-1", "1.5", "abc", ""])("id %p", async (id) =&gt; {
+        await expect(missaoService.excluir(id)).rejects.toMatchObject({ status: 404 });
+        expect(Missao.remover).not.toHaveBeenCalled();
+    });
+
+    test("id \"1\" é o menor id aceito", async () =&gt; {
+        Missao.remover.mockResolvedValue(1);   // devolve o agente_id da missão apagada
+
+        await expect(missaoService.excluir("1")).resolves.toBe(1);
+        expect(Missao.remover).toHaveBeenCalledWith(1);   // já convertido para número
+    });
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><p>O último bloco é o slide de valores-limite virando código: <code>"0"</code>, <code>"-1"</code>, <code>"1.5"</code>, <code>"abc"</code> e <code>""</code> são recusados, e <code>"1"</code> é aceito. Repare em <code>toHaveBeenCalledWith(1)</code>: o model recebe o <strong>número</strong> 1, não o texto <code>"1"</code> que veio da URL.</p>
+<details>
+    <summary>🤔 Por que conferir que o banco NÃO foi consultado?</summary>
+    <p>Porque recusar cedo é uma regra de projeto do <code>missaoService</code>: dado inválido nem chega ao PostgreSQL. Se alguém mover o <code>lerId</code> para depois do <code>Missao.remover</code>, o status continuaria 404, mas o banco receberia lixo. Só o <code>not.toHaveBeenCalled()</code> percebe essa diferença.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>A armadilha do await esquecido</h2>
+<p>O erro mais comum em testes de código assíncrono é também o mais perigoso: o teste <strong>passa sempre</strong>, mesmo com o código quebrado.</p>
+<div class="code-block">
+    <span class="code-label">compare</span>
+    <pre><code class="language-javascript">// ❌ ERRADO: sem async/await, o Jest termina o teste antes da Promise responder
+test("barra com 403 quem não recrutou o agente", () =&gt; {
+    Agente.buscarPorId.mockResolvedValue({ id: 2, criado_por: 3 });
+    expect(missaoService.criar(fofucho, "2", { titulo: "X" }))
+        .rejects.toMatchObject({ status: 403 });
+});   // ✓ passou... sem ter verificado nada
+
+// ✅ CERTO: o teste espera a verificação terminar
+test("barra com 403 quem não recrutou o agente", async () =&gt; {
+    Agente.buscarPorId.mockResolvedValue({ id: 2, criado_por: 3 });
+    await expect(missaoService.criar(fofucho, "2", { titulo: "X" }))
+        .rejects.toMatchObject({ status: 403 });
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="analogy"><strong>🛬 Analogia: o fiscal que vai embora cedo</strong>O fiscal precisa confirmar que o avião pousou na pista certa. Sem o <code>await</code>, ele assina o relatório "tudo certo" no momento da decolagem e vai para casa. O pouso, certo ou errado, acontece quando ninguém mais está olhando.</div>
+<details>
+    <summary>🛡️ Como se proteger</summary>
+    <p>Três hábitos: (1) todo teste que chama código <code>async</code> é <code>async</code>; (2) todo <code>expect(...).resolves</code> ou <code>.rejects</code> leva <code>await</code> na frente; (3) faça o teste falhar de propósito pelo menos uma vez. Em casos mais delicados, <code>expect.assertions(2)</code> no início do teste obriga que exatamente duas asserções rodem.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Testes de integração com Supertest</h2>
+<p>Os testes unitários provaram que cada gadget funciona. Agora a pergunta é se as peças <strong>se encaixam</strong>: a rota tem os middlewares certos? O <code>ErroHttp</code> vira mesmo um 403? O <code>tratarErros</code> esconde a mensagem do banco?</p>
+<div class="diagram">  teste ──▶ supertest ──▶ app.js (sem listen!) ──▶ rotas ──▶ requireLogin ──▶ requirePermissao
+                                                                                      │
+                     ◀── status, cabeçalhos, HTML ◀── tratarErros ◀── controller ◀───┘
+                                                                          │
+                                                               service ──▶ model DUBLÊ (sem PostgreSQL)</div>
+<p>O Supertest recebe o <code>app</code> exportado e dispara requisições HTTP direto nele, sem abrir porta. Tudo é real (Express, sessão, middlewares, controllers, services, views EJS), menos o banco.</p>
+<div class="analogy"><strong>🚗 Analogia: o carro no dinamômetro</strong>A oficina testa o motor com o carro preso a um rolo, sem levá-lo para a estrada. O <code>app.js</code> é o carro; o <code>index.js</code>, com o <code>app.listen</code>, é a estrada. É por isso que o Passo 1 da Parte 4 separou os dois: sem essa separação, cada arquivo de teste tentaria ocupar a porta do servidor.</div>
+<details>
+    <summary>🎭 Ensaio geral</summary>
+    <p>No teatro, cada ator decorou o seu texto (teste unitário). No ensaio geral descobre-se que a porta do cenário abre para o lado errado e ninguém consegue entrar. Nenhum ensaio individual pegaria isso. Exemplos na agência: esquecer o <code>requireLogin</code> numa rota, registrar o <code>tratarErros</code> antes das rotas, esquecer o <code>express.urlencoded</code>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 7</span>
+<h2>Rotas públicas, 404 e o erro 500</h2>
+<div class="code-block">
+    <span class="code-label">tests/integration/rotasPublicas.test.js · arquivo novo</span>
+    <pre><code class="language-javascript">// tests/integration/rotasPublicas.test.js — HTTP de verdade, banco de mentira
+jest.mock("../../src/models/agenteModel");
+jest.mock("../../src/models/missaoModel");
+
+const request = require("supertest");
+const app = require("../../src/app");   // só o app: nenhuma porta é aberta
+const Agente = require("../../src/models/agenteModel");
+const Missao = require("../../src/models/missaoModel");
+
+beforeEach(() =&gt; jest.resetAllMocks());
+
+describe("GET /agentes", () =&gt; {
+    test("responde 200 e mostra os agentes na tela", async () =&gt; {
+        Agente.listar.mockResolvedValue([
+            { id: 1, nome: "Fofucho", codinome: "Agente F", criado_por: 2 },
+            { id: 2, nome: "Bolinha", codinome: null, criado_por: 3 }
+        ]);
+
+        const resposta = await request(app).get("/agentes");
+
+        expect(resposta.status).toBe(200);
+        expect(resposta.text).toContain("Fofucho");
+        expect(resposta.text).toContain("Agente F");
+        expect(resposta.text).toContain("Bolinha");
+    });
+
+    test("visitante não vê o formulário de cadastro", async () =&gt; {
+        Agente.listar.mockResolvedValue([]);
+
+        const resposta = await request(app).get("/agentes");
+
+        expect(resposta.text).not.toContain("Cadastrar Novo Agente");
+    });
+
+    test("banco fora do ar: 500 com mensagem genérica", async () =&gt; {
+        Agente.listar.mockRejectedValue(new Error("connect ECONNREFUSED 127.0.0.1:5433"));
+        const espiao = jest.spyOn(console, "error").mockImplementation(() =&gt; {});
+
+        const resposta = await request(app).get("/agentes");
+
+        expect(resposta.status).toBe(500);
+        expect(resposta.text).toBe("Erro interno no servidor.");
+        expect(resposta.text).not.toContain("ECONNREFUSED");   // nada de pistas para o inimigo
+        expect(espiao).toHaveBeenCalled();                      // mas o erro foi registrado
+        espiao.mockRestore();
+    });
+});
+
+describe("GET /agentes/:id", () =&gt; {
+    test("mostra o agente e as missões dele", async () =&gt; {
+        Agente.buscarPorId.mockResolvedValue({ id: 1, nome: "Fofucho", codinome: "Agente F", criado_por: 2 });
+        Missao.listarPorAgente.mockResolvedValue([
+            { id: 1, titulo: "Roubar sementes", status: "em andamento", agente_id: 1 }
+        ]);
+
+        const resposta = await request(app).get("/agentes/1");
+
+        expect(resposta.status).toBe(200);
+        expect(resposta.text).toContain("Roubar sementes");
+    });
+
+    test("id que não é número responde 404 sem consultar o banco", async () =&gt; {
+        const resposta = await request(app).get("/agentes/abc");
+
+        expect(resposta.status).toBe(404);
+        expect(Agente.buscarPorId).not.toHaveBeenCalled();
+    });
+});
+
+describe("API e rotas inexistentes", () =&gt; {
+    test("GET /api/agentes responde JSON", async () =&gt; {
+        const lista = [{ id: 1, nome: "Fofucho", codinome: "Agente F", criado_por: 2 }];
+        Agente.listar.mockResolvedValue(lista);
+
+        const resposta = await request(app).get("/api/agentes");
+
+        expect(resposta.status).toBe(200);
+        expect(resposta.headers["content-type"]).toMatch(/json/);
+        expect(resposta.body).toEqual(lista);
+    });
+
+    test("rota inexistente responde 404", async () =&gt; {
+        const resposta = await request(app).get("/rota-que-nao-existe");
+
+        expect(resposta.status).toBe(404);
+        expect(resposta.text).toBe("Página não encontrada.");
+    });
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><details>
+    <summary>🕵️ O spy do console.error</summary>
+    <p>No teste do banco fora do ar, o <code>tratarErros</code> chama <code>console.error(err)</code>. O <code>jest.spyOn</code> observa essa função real, o <code>mockImplementation(() =&gt; {})</code> a deixa muda (o terminal não se enche de stack trace) e o <code>toHaveBeenCalled()</code> confirma que o erro foi registrado. O <code>mockRestore()</code> no fim devolve o <code>console.error</code> original. É o teste automatizado do <code>docker compose stop</code> da Parte 4.</p>
+</details>
+<details>
+    <summary>💡 resposta.text × resposta.body</summary>
+    <p><code>text</code> é a resposta crua (o HTML gerado pelo EJS, ou a mensagem do <code>send</code>). <code>body</code> é a resposta já convertida de JSON para objeto, útil na API: por isso o teste de <code>/api/agentes</code> compara <code>resposta.body</code> com <code>toEqual</code>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Testar rotas com login: sessão, cookie e CSRF</h2>
+<p>As rotas protegidas exigem uma sessão. No navegador, o fluxo é: abrir <code>/login</code>, receber o token CSRF escondido no formulário, enviar e-mail, senha e token, e a partir daí mandar o cookie <code>connect.sid</code> em toda requisição. O teste precisa fazer exatamente o mesmo.</p>
+<div class="diagram">  request.agent(app)
+     │
+     ├─ GET  /login            ◀── HTML com &lt;input name="csrfToken" value="9f2c…"&gt;  + cookie de sessão
+     │                              (o teste lê o token com uma expressão regular)
+     ├─ POST /login            email, senha, csrfToken ──▶ 302 /agentes
+     │                              (o servidor regenera a sessão: novo cookie, já logado)
+     └─ PUT  /missoes/2        o agent manda o cookie sozinho ──▶ 403, 400, 404…</div>
+<div class="analogy"><strong>🪪 Analogia: o crachá do visitante</strong><code>request(app)</code> é um desconhecido que bate na porta a cada pedido, sempre sem crachá. <code>request.agent(app)</code> é um visitante que pega o crachá na recepção e o mostra em todas as portas seguintes. Sem o <code>agent</code>, o login funcionaria e a requisição seguinte chegaria sem sessão: 401.</div>
+<div class="card-grid">
+    <div class="card"><strong>👥 Um fake de usuários</strong>O <code>Usuario.buscarPorEmail</code> vira uma função que procura num objeto em memória. É o tipo de dublê chamado <em>fake</em>: funciona de verdade, só que sem banco.</div>
+    <div class="card"><strong>🔐 bcrypt de verdade, custo 4</strong>O hash da senha é gerado uma vez no <code>beforeAll</code> com custo 4 (o mínimo). Com o custo 12 do <code>schema.sql</code>, cada login de teste levaria centenas de milissegundos.</div>
+</div>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 8</span>
+<h2>A tabela da Parte 4 vira código</h2>
+<div class="code-block">
+    <span class="code-label">tests/integration/autorizacao.test.js · arquivo novo</span>
+    <pre><code class="language-javascript">// tests/integration/autorizacao.test.js — a tabela de status da Parte 4, automatizada
+jest.mock("../../src/models/usuarioModel");
+jest.mock("../../src/models/agenteModel");
+jest.mock("../../src/models/missaoModel");
+
+const request = require("supertest");
+const bcrypt = require("bcrypt");
+const app = require("../../src/app");
+const Usuario = require("../../src/models/usuarioModel");
+const Agente = require("../../src/models/agenteModel");
+const Missao = require("../../src/models/missaoModel");
+
+// "Banco" de usuários em memória: um fake
+let usuarios;
+
+beforeAll(async () =&gt; {
+    const hash = await bcrypt.hash("123456", 4);   // custo 4: rápido, só para teste
+    usuarios = {
+        "comandante@agencia.com": { id: 1, email: "comandante@agencia.com", senha_hash: hash, papel: "comandante" },
+        "fofucho@agencia.com":    { id: 2, email: "fofucho@agencia.com",    senha_hash: hash, papel: "agente" }
+    };
+});
+
+beforeEach(() =&gt; {
+    jest.resetAllMocks();
+    Usuario.buscarPorEmail.mockImplementation(async (email) =&gt; usuarios[email]);
+});
+
+// Faz login como um navegador faria: abre a tela, lê o token CSRF, envia o formulário
+async function entrarComo(email, senha = "123456") {
+    const agente = request.agent(app);   // guarda o cookie de sessão entre as requisições
+
+    const tela = await agente.get("/login");
+    const csrfToken = tela.text.match(/name="csrfToken" value="([a-f0-9]+)"/)[1];
+
+    const resposta = await agente
+        .post("/login")
+        .type("form")
+        .send({ email, senha, csrfToken });
+
+    return { agente, resposta };
+}
+
+describe("Login (autenticação)", () =&gt; {
+    test("credenciais corretas redirecionam para /agentes", async () =&gt; {
+        const { resposta } = await entrarComo("fofucho@agencia.com");
+
+        expect(resposta.status).toBe(302);
+        expect(resposta.headers.location).toBe("/agentes");
+    });
+
+    test("senha errada responde 401", async () =&gt; {
+        const { resposta } = await entrarComo("fofucho@agencia.com", "senha-errada");
+
+        expect(resposta.status).toBe(401);
+        expect(resposta.text).toContain("E-mail ou senha inválidos.");
+    });
+
+    test("POST /login sem token CSRF responde 403", async () =&gt; {
+        const resposta = await request(app)
+            .post("/login")
+            .type("form")
+            .send({ email: "fofucho@agencia.com", senha: "123456" });
+
+        expect(resposta.status).toBe(403);
+    });
+});
+
+describe("Visitante (sem login)", () =&gt; {
+    test("POST /agentes responde 401 e não grava nada", async () =&gt; {
+        const resposta = await request(app).post("/agentes").type("form").send({ nome: "Intruso" });
+
+        expect(resposta.status).toBe(401);
+        expect(Agente.criar).not.toHaveBeenCalled();
+    });
+});
+
+describe("Fofucho (papel agente)", () =&gt; {
+    test("cria agente, e o dono vem da sessão, não do formulário", async () =&gt; {
+        const { agente } = await entrarComo("fofucho@agencia.com");
+
+        const resposta = await agente
+            .post("/agentes")
+            .type("form")
+            .send({ nome: "Pipoca", codinome: "Agente P", criadoPor: "1" });   // tentativa de fraude
+
+        expect(resposta.status).toBe(302);
+        expect(Agente.criar).toHaveBeenCalledWith({ nome: "Pipoca", codinome: "Agente P", criadoPor: 2 });
+    });
+
+    test("alterar missão de agente do Bolinha responde 403", async () =&gt; {
+        const { agente } = await entrarComo("fofucho@agencia.com");
+        Missao.buscarComDono.mockResolvedValue({ id: 2, agente_id: 2, criado_por: 3 });
+
+        const resposta = await agente.put("/missoes/2").type("form").send({ status: "concluída" });
+
+        expect(resposta.status).toBe(403);
+        expect(Missao.atualizarStatus).not.toHaveBeenCalled();
+    });
+
+    test("alterar missão sem status responde 400", async () =&gt; {
+        const { agente } = await entrarComo("fofucho@agencia.com");
+
+        const resposta = await agente.put("/missoes/1").type("form").send({});
+
+        expect(resposta.status).toBe(400);
+    });
+
+    test("alterar missão inexistente responde 404", async () =&gt; {
+        const { agente } = await entrarComo("fofucho@agencia.com");
+        Missao.buscarComDono.mockResolvedValue(undefined);
+
+        const resposta = await agente.put("/missoes/999").type("form").send({ status: "concluída" });
+
+        expect(resposta.status).toBe(404);
+    });
+
+    test("excluir qualquer missão responde 403 (papel não permite)", async () =&gt; {
+        const { agente } = await entrarComo("fofucho@agencia.com");
+
+        const resposta = await agente.delete("/missoes/1");
+
+        expect(resposta.status).toBe(403);
+        expect(Missao.remover).not.toHaveBeenCalled();
+    });
+});
+
+describe("Comandante", () =&gt; {
+    test("aposentar agente inexistente responde 404", async () =&gt; {
+        const { agente } = await entrarComo("comandante@agencia.com");
+        Agente.remover.mockResolvedValue(false);
+
+        const resposta = await agente.delete("/agentes/77");
+
+        expect(resposta.status).toBe(404);
+    });
+
+    test("excluir missão redireciona para a página do agente", async () =&gt; {
+        const { agente } = await entrarComo("comandante@agencia.com");
+        Missao.remover.mockResolvedValue(1);
+
+        const resposta = await agente.delete("/missoes/1");
+
+        expect(resposta.status).toBe(302);
+        expect(resposta.headers.location).toBe("/agentes/1");
+    });
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><details>
+    <summary>🔒 O teste do mass assignment</summary>
+    <p>No teste "cria agente", o formulário manda <code>criadoPor: "1"</code>, tentando registrar o agente em nome do comandante. O teste exige que o model receba <code>criadoPor: 2</code>, o id do Fofucho que está na sessão. É a lição da Parte 3 protegida para sempre: se alguém "simplificar" o controller para ler o dono do <code>req.body</code>, este teste falha.</p>
+</details>
+<details>
+    <summary>💡 agente.put e agente.delete? E o _method?</summary>
+    <p>O <code>?_method=PUT</code> existe porque formulários HTML só enviam GET e POST. O Supertest não tem essa limitação e envia PUT e DELETE diretamente. Se quiser testar também o <code>method-override</code>, use <code>agente.post("/missoes/2?_method=PUT")</code>: o resultado deve ser o mesmo.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Testar</span>
+<h2>Rodando a suíte inteira</h2>
+<div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">npm test</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="diagram"> PASS  tests/unit/permissoes.test.js
+ PASS  tests/unit/missaoService.test.js
+ PASS  tests/integration/rotasPublicas.test.js
+ PASS  tests/integration/autorizacao.test.js
+
+Test Suites: 4 passed, 4 total
+Tests:       53 passed, 53 total
+Time:        0.8 s</div>
+<p>Compare com a tabela manual da Parte 4. Cada linha agora tem um teste com nome:</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Linha da Parte 4</th><th>Teste que a substitui</th><th>Status</th></tr></thead>
+    <tbody>
+        <tr><td>Visitante abre <code>/agentes</code></td><td>GET /agentes › responde 200 e mostra os agentes na tela</td><td class="good">200</td></tr>
+        <tr><td>Visitante faz <code>POST /agentes</code></td><td>Visitante › POST /agentes responde 401 e não grava nada</td><td>401 <span class="tag tag-401">AuthN</span></td></tr>
+        <tr><td>Fofucho altera a missão 2</td><td>Fofucho › alterar missão de agente do Bolinha responde 403</td><td>403 <span class="tag tag-403">AuthZ</span></td></tr>
+        <tr><td>Fofucho exclui missão</td><td>Fofucho › excluir qualquer missão responde 403</td><td>403 <span class="tag tag-403">AuthZ</span></td></tr>
+        <tr><td>Fofucho altera sem <code>status</code></td><td>Fofucho › alterar missão sem status responde 400</td><td class="warn">400</td></tr>
+        <tr><td>Comandante aposenta o agente 77</td><td>Comandante › aposentar agente inexistente responde 404</td><td>404 <span class="tag tag-404">não existe</span></td></tr>
+        <tr><td>Banco desligado</td><td>GET /agentes › banco fora do ar: 500 com mensagem genérica</td><td class="bad">500</td></tr>
+    </tbody>
+</table>
+</div>
+<p><strong>Simulado de invasão:</strong> introduza cada defeito abaixo, rode <kbd>npm test</kbd>, observe quem denuncia e desfaça.</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Sabotagem</th><th>Onde</th><th>Testes que falham</th></tr></thead>
+    <tbody>
+        <tr><td><code>Object.hasOwn(...)</code> vira <code>PERMISSOES[papel] || []</code></td><td><code>permissoes.js</code></td><td class="good">2 (toString, constructor)</td></tr>
+        <tr><td><code>id &lt; 1</code> vira <code>id &lt; 0</code></td><td><code>missaoService.js</code></td><td class="good">2 (o id "0")</td></tr>
+        <tr><td>Dono lido de <code>req.body.criadoPor</code></td><td><code>agenteController.js</code></td><td class="good">1 (mass assignment)</td></tr>
+        <tr><td><code>send(err.message)</code> no erro 500</td><td><code>erros.js</code></td><td class="good">1 (vazamento de detalhes)</td></tr>
+    </tbody>
+</table>
+</div>
+<details>
+    <summary>💡 jest --watch</summary>
+    <p><kbd>npm run test:watch</kbd> deixa o Jest aberto e roda de novo, a cada arquivo salvo, os testes relacionados à mudança. Pressione <kbd>a</kbd> para rodar todos e <kbd>q</kbd> para sair.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Cobertura de código</h2>
+<div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">npm run test:coverage</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<p>O Jest mostra a porcentagem de <strong>linhas</strong>, <strong>funções</strong> e <strong>ramos</strong> (<em>branches</em>, cada caminho de um <code>if</code>) que os testes executaram, e gera um relatório em <code>coverage/lcov-report/index.html</code>, que pinta de vermelho as linhas nunca executadas. Um recorte do resultado na agência:</p>
+<div class="table-wrap">
+<table class="cmp-table">
+    <thead><tr><th>Arquivo</th><th>% linhas</th><th>Leitura</th></tr></thead>
+    <tbody>
+        <tr><td><code>permissoes.js</code>, <code>routes/</code>, <code>middlewares/auth.js</code></td><td class="good">100</td><td>Bem vigiados</td></tr>
+        <tr><td><code>missaoService.js</code></td><td class="good">100</td><td>Linhas todas executadas; 1 ramo ainda sem teste</td></tr>
+        <tr><td><code>agenteController.js</code></td><td class="good">91,7</td><td>Faltam o 400 de nome vazio e o aposentar com sucesso (linhas 32 e 50)</td></tr>
+        <tr><td><code>authController.js</code></td><td class="warn">54,8</td><td>Logout e cadastro de usuário sem teste</td></tr>
+        <tr><td><code>homeController.js</code></td><td class="bad">25</td><td>Ninguém testou a página inicial nem o <code>/contador</code></td></tr>
+        <tr><td><code>models/</code></td><td class="bad">20 a 40</td><td>Esperado: nos testes eles são dublês. O SQL nunca rodou</td></tr>
+    </tbody>
+</table>
+</div>
+<div class="analogy"><strong>🗺️ Analogia: a varredura da base inimiga</strong>O relatório de cobertura é o mapa dos cômodos que a equipe visitou. Um cômodo vermelho com certeza não foi revistado. Mas ter passado pelo cômodo não garante que alguém abriu as gavetas: 100% de cobertura com asserções fracas ainda deixa bugs escondidos.</div>
+<details>
+    <summary>🤔 Qual a meta de cobertura?</summary>
+    <p>Use a cobertura para <strong>encontrar o que ninguém testou</strong>, não como nota. Cobrar 100% leva a testes que executam linhas sem verificar nada. Em projetos como o nosso, vale mirar alto nas regras (<code>config/</code>, <code>services/</code>, <code>middlewares/</code>) e aceitar menos nas partes de apresentação. Os models só ganham cobertura de verdade com um banco de testes (Desafio 4). Acrescente <code>coverage/</code> ao <code>.gitignore</code>.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>TDD: vermelho, verde, refatorar</h2>
+<p>Até aqui escrevemos testes para código que já existia. No <strong>TDD</strong> (<em>Test-Driven Development</em>, desenvolvimento guiado por testes) a ordem se inverte: o teste vem <strong>antes</strong> do código, em ciclos curtos.</p>
+<div class="card-grid three">
+    <div class="card"><span class="step-chip chip-danger">1 · Vermelho</span><br>Escreva um teste para um comportamento que ainda não existe. Rode e veja-o <strong>falhar</strong>. Se passar, ou o teste está errado ou o comportamento já existia.</div>
+    <div class="card"><span class="step-chip chip-success">2 · Verde</span><br>Escreva o código <strong>mínimo</strong> para o teste passar. Sem enfeites e sem funcionalidade extra.</div>
+    <div class="card"><span class="step-chip chip-info">3 · Refatorar</span><br>Melhore o código com segurança: os testes avisam se algo quebrar. Depois, volte ao vermelho com o próximo comportamento.</div>
+</div>
+<div class="analogy"><strong>📋 Analogia: o briefing antes da missão</strong>Nenhum agente é enviado a campo com a ordem "faça alguma coisa útil". Primeiro se define o critério de sucesso ("trazer o microfilme do cofre 3"); depois o agente age; na volta, o resultado é conferido contra o critério. Escrever o teste primeiro é escrever o briefing.</div>
+<details>
+    <summary>🤔 Por que ver o teste falhar primeiro?</summary>
+    <p>Porque é a única prova de que o teste é capaz de falhar. Um teste escrito depois do código e que passa de primeira pode estar verificando a coisa errada, ou nada (lembra do <code>await</code> esquecido?). O vermelho inicial é o "detector apitando" de propósito.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 9</span>
+<h2>TDD na prática: só dois status valem (vermelho)</h2>
+<p>A regra nova do comandante: <em>"uma missão só pode estar em andamento ou concluída"</em>. Hoje o <code>missaoService</code> aceita qualquer texto: um Fofucho curioso pode gravar <code>status=cancelada</code> ou <code>status=x</code>. Primeiro, o briefing:</p>
+<div class="code-block">
+    <span class="code-label">tests/unit/missaoService.test.js · acrescentar no final</span>
+    <pre><code class="language-javascript">// tests/unit/missaoService.test.js — acrescente no final do arquivo
+
+describe("status da missão (regra nova, feita com TDD)", () =&gt; {
+    test.each(["em andamento", "concluída", "  concluída  "])("aceita %p", async (status) =&gt; {
+        Missao.buscarComDono.mockResolvedValue({ id: 1, agente_id: 1, criado_por: 2 });
+
+        await expect(missaoService.atualizarStatus(fofucho, "1", status)).resolves.toBe(1);
+    });
+
+    test.each(["x", "cancelada", "Concluída", "concluida"])("recusa %p com 400", async (status) =&gt; {
+        await expect(missaoService.atualizarStatus(fofucho, "1", status))
+            .rejects.toMatchObject({ status: 400 });
+        expect(Missao.atualizarStatus).not.toHaveBeenCalled();
+    });
+
+    test("criar também recusa status inválido", async () =&gt; {
+        await expect(missaoService.criar(fofucho, "1", { titulo: "Espionar", status: "x" }))
+            .rejects.toMatchObject({ status: 400 });
+        expect(Missao.criar).not.toHaveBeenCalled();
+    });
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">npm test</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="diagram" style="color: var(--accent-2);">  ● status da missão (regra nova, feita com TDD) › recusa "x" com 400
+  ● status da missão (regra nova, feita com TDD) › recusa "cancelada" com 400
+  ● status da missão (regra nova, feita com TDD) › recusa "Concluída" com 400
+  ● status da missão (regra nova, feita com TDD) › recusa "concluida" com 400
+  ● status da missão (regra nova, feita com TDD) › criar também recusa status inválido
+
+Tests:       5 failed, 56 passed, 61 total</div>
+<p>Vermelho, como esperado. Repare que os três testes "aceita" já passam: o código atual aceita esses valores. Só falha o que é <strong>novo</strong>.</p>
+<details>
+    <summary>🔍 As classes escolhidas</summary>
+    <p>Válidos (<code>"em andamento"</code>, <code>"concluída"</code>), válido com espaços (<code>"  concluída  "</code>, que deve ser limpo), palavra fora da lista (<code>"cancelada"</code>, <code>"x"</code>) e dois quase-acertos traiçoeiros: <code>"Concluída"</code> com maiúscula e <code>"concluida"</code> sem acento. A decisão de recusar os quase-acertos é da agência; o teste só a deixa escrita.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Passo 9</span>
+<h2>TDD na prática: verde e refatorar</h2>
+<p>A versão mínima seria um <code>if</code> em cada função. Como a validação aparece em <code>criar</code> e em <code>atualizarStatus</code>, já refatoramos para uma função auxiliar, no mesmo estilo do <code>lerId</code>:</p>
+<div class="code-block">
+    <span class="code-label">src/services/missaoService.js · versão com a regra nova</span>
+    <pre><code class="language-javascript">// src/services/missaoService.js — regras de negócio das missões
+// Não conhece req, res nem HTML: recebe dados, devolve dados ou lança ErroHttp.
+const Agente = require("../models/agenteModel");
+const Missao = require("../models/missaoModel");
+const { podeGerenciarAgente } = require("../config/permissoes");
+const ErroHttp = require("../utils/ErroHttp");
+
+const STATUS_VALIDOS = ["em andamento", "concluída"];
+
+function lerStatus(valor) {
+    const status = typeof valor === "string" ? valor.trim() : "";
+    if (!status) throw new ErroHttp(400, "O campo 'status' é obrigatório.");
+    if (!STATUS_VALIDOS.includes(status)) {
+        throw new ErroHttp(400, `Status inválido. Use: ${STATUS_VALIDOS.join(" ou ")}.`);
+    }
+    return status;
+}
+
+function lerId(valor, mensagem) {
+    const id = Number(valor);
+    if (!Number.isInteger(id) || id &lt; 1) throw new ErroHttp(404, mensagem);
+    return id;
+}
+
+async function criar(sessao, agenteIdBruto, { titulo, status }) {
+    const agenteId = lerId(agenteIdBruto, "Agente não encontrado.");
+    if (!titulo || !titulo.trim()) {
+        throw new ErroHttp(400, "O campo 'titulo' da missão é obrigatório.");
+    }
+    const statusInicial = status ? lerStatus(status) : "em andamento";
+
+    const agente = await Agente.buscarPorId(agenteId);
+    if (!agente) throw new ErroHttp(404, "Agente não encontrado.");
+    if (!podeGerenciarAgente(sessao, agente)) {
+        throw new ErroHttp(403, "Acesso negado: este agente não foi recrutado por você.");
+    }
+
+    await Missao.criar({ titulo: titulo.trim(), status: statusInicial, agenteId });
+    return agenteId;
+}
+
+async function atualizarStatus(sessao, missaoIdBruto, status) {
+    const missaoId = lerId(missaoIdBruto, "Missão não encontrada.");
+    const statusNovo = lerStatus(status);
+
+    const missao = await Missao.buscarComDono(missaoId);
+    if (!missao) throw new ErroHttp(404, "Missão não encontrada.");
+    if (!podeGerenciarAgente(sessao, { criado_por: missao.criado_por })) {
+        throw new ErroHttp(403, "Acesso negado: esta missão não é de um agente seu.");
+    }
+
+    await Missao.atualizarStatus(missaoId, statusNovo);
+    return missao.agente_id;
+}
+
+async function excluir(missaoIdBruto) {
+    const missaoId = lerId(missaoIdBruto, "Missão não encontrada.");
+    const agenteId = await Missao.remover(missaoId);
+    if (!agenteId) throw new ErroHttp(404, "Missão não encontrada.");
+    return agenteId;
+}
+
+module.exports = { criar, atualizarStatus, excluir };</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div><div class="code-block">
+    <span class="code-label">terminal</span>
+    <pre><code class="language-bash">npm test</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<div class="diagram">Test Suites: 4 passed, 4 total
+Tests:       61 passed, 61 total</div>
+<p>Verde. E os 53 testes antigos continuam passando: a regra nova não quebrou nada do que existia.</p>
+<details>
+    <summary>⚠️ Mas a bateria do console da Parte 4 mudou!</summary>
+    <p>A Parte 4 esperava <code>403</code> para <code>PUT /missoes/2</code> com <code>status=x</code>. Agora a resposta é <code>400</code>: o <code>lerStatus</code> roda antes de buscar a missão e conferir o dono. Isso é um bug? É uma decisão. Validar a entrada primeiro evita ir ao banco com dados inválidos; conferir o dono primeiro revela menos sobre as regras a quem não tem acesso. Os testes de integração deste tutorial usam <code>status: "concluída"</code> e não perceberam a diferença, mas um teste <em>com</em> <code>status=x</code> perceberia. Escreva-o e discuta com a turma qual comportamento a agência quer.</p>
+</details>
+<details>
+    <summary>🖼️ E a view?</summary>
+    <p>O <code>&lt;select&gt;</code> e o checkbox do <code>agente.ejs</code> só enviam os dois valores válidos, então a tela continua igual. A regra no service protege contra quem envia o formulário "na mão", como a bateria do console da Parte 4. Esconder opções na tela nunca foi regra de negócio.</p>
+</details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Conceito</span>
+<h2>Armadilhas comuns</h2>
+<div class="card-grid">
+    <div class="card"><strong>🙈 Teste que nunca falha</strong>Sem <code>expect</code>, sem <code>await</code> ou com a asserção errada. Ele dá falsa segurança, o que é pior que não ter teste.</div>
+    <div class="card"><strong>🔗 Testes que dependem da ordem</strong>O teste B só passa se o A rodar antes, porque o A deixou um dublê configurado. O <code>beforeEach(() =&gt; jest.resetAllMocks())</code> existe para isso.</div>
+    <div class="card"><strong>🎭 Dublê demais</strong>Se tudo é falso, o teste só prova que os dublês funcionam. Use dublês nas fronteiras (banco, rede, e-mail, relógio) e deixe o resto real.</div>
+    <div class="card"><strong>🔬 Testar a implementação</strong>Testes que conferem detalhes internos ("chamou <code>trim</code>?") quebram a cada refatoração. Teste o comportamento ("o título chega sem espaços").</div>
+    <div class="card"><strong>🐌 Suíte lenta</strong>Se <kbd>npm test</kbd> demora minutos, ninguém roda. Mantenha a base da pirâmide rápida e deixe o banco real para poucos testes.</div>
+    <div class="card"><strong>🏆 Cobertura como meta</strong>Perseguir 100% gera testes que executam linhas sem verificar nada. A cobertura aponta lacunas; não mede qualidade.</div>
+</div>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Exercício</span>
+<h2>Que teste você escreveria?</h2>
+<p>Responda antes de abrir: que nível de teste (unitário ou integração), com quais dublês, e qual asserção principal.</p>
+<details><summary>1. "O papel <code>agente</code> não pode aposentar agentes"</summary><p><strong>Unitário</strong>, sem dublês: <code>temPermissao("agente", "agente:aposentar")</code> deve ser <code>false</code>. Já existe na tabela do <code>test.each</code>; um teste de integração com <code>DELETE /agentes/1</code> como Fofucho (403) completaria a garantia de que a rota usa o middleware.</p></details>
+<details><summary>2. "Logout apaga a sessão"</summary><p><strong>Integração</strong> com <code>request.agent</code>: login, <code>POST /logout</code> (302 para <code>/</code>) e, com o mesmo agent, <code>POST /agentes</code> deve responder 401. Usuário como fake, como no Passo 8.</p></details>
+<details><summary>3. "Cadastrar usuário com e-mail repetido responde 409"</summary><p><strong>Integração</strong>: <code>Usuario.criar.mockRejectedValue(Object.assign(new Error("dup"), { code: "23505" }))</code>, depois <code>POST /usuarios</code> com senha válida e <code>expect(resposta.status).toBe(409)</code>. O dublê simula um erro que o PostgreSQL daria.</p></details>
+<details><summary>4. "A senha precisa ter pelo menos 6 caracteres"</summary><p><strong>Integração</strong> (a regra hoje mora no <code>authController</code>) com valores-limite: senha de 5 caracteres (400) e de 6 caracteres (302). Se fizer o Desafio 1 da Parte 4 (<code>authService</code>), vira um teste unitário.</p></details>
+<details><summary>5. "O SQL de buscarComDono traz o criado_por certo"</summary><p>Nenhum dos testes de hoje pega isso: o model sempre foi dublê. Precisa de um <strong>teste de integração com banco de testes</strong> (Desafio 4), inserindo um usuário, um agente e uma missão e conferindo o retorno.</p></details>
+<details><summary>6. "Um agente vê o formulário de nova missão só nos agentes que recrutou"</summary><p><strong>Integração</strong>: logado como Fofucho, <code>GET /agentes/1</code> (agente dele) deve conter "Cadastrar Nova Missão"; <code>GET /agentes/2</code> (do Bolinha) deve conter o aviso 🔒 e <code>not.toContain("Cadastrar Nova Missão")</code>.</p></details>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner">
+<span class="step-chip ">Exercício</span>
+<h2>Desafios</h2>
+<div class="card-grid">
+    <div class="card"><strong>1. Missão concluída é final</strong>Com TDD, implemente o Desafio 2 da Parte 4: missão <code>concluída</code> não muda mais (409). Comece pelos testes do <code>missaoService</code>; o <code>buscarComDono</code> precisará trazer o <code>status</code>. O que acontece com o checkbox da view?</div>
+    <div class="card"><strong>2. Cobertura do authController</strong>Escreva os testes das questões 2, 3 e 4 do slide anterior e rode a cobertura de novo. Quanto subiu o <code>authController.js</code>?</div>
+    <div class="card"><strong>3. CSRF em todos os formulários</strong>Faça o Desafio 4 da Parte 4 e adapte os testes: o helper <code>entrarComo</code> precisará guardar o token para as requisições seguintes.</div>
+    <div class="card"><strong>4. Banco de testes</strong>Suba um segundo PostgreSQL no <code>docker-compose.yml</code> (outra porta, outro <code>DB_NAME</code>) e escreva testes para os models sem dublês, recriando as tabelas com o <code>schema.sql</code> no <code>beforeAll</code>.</div>
+    <div class="card"><strong>5. Ponta a ponta com Playwright</strong>Instale o <code>@playwright/test</code> e escreva um único teste E2E: login como Fofucho, criar um agente e vê-lo na lista. Compare o tempo com a suíte do Jest.</div>
+    <div class="card"><strong>6. Integração contínua</strong>Crie <code>.github/workflows/testes.yml</code> no GitHub Actions para rodar <kbd>npm ci</kbd> e <kbd>npm test</kbd> a cada <code>push</code>. Um commit que quebre um teste deve aparecer com um ✕ vermelho no GitHub.</div>
+</div>
+
+        </div>
+    </section>
+
+    <section class="slide">
+        <div class="slide-inner" style="text-align:center;">
+<span class="step-chip chip-success">Conclusão</span>
+<h2>A agência tem contraespionagem 🐹🔍</h2>
+<p>A tabela de status da Parte 4 deixou de ser uma conferência manual: agora 61 testes vigiam as regras da agência em menos de um segundo, a cada mudança.</p>
+<ul class="checklist" style="text-align:left; display:inline-block;">
+    <li>Teste automatizado compara esperado × obtido; ele protege contra regressões e documenta as regras</li>
+    <li>Todo teste tem Arrange, Act e Assert, e precisa ser capaz de falhar</li>
+    <li>Pirâmide: muitos unitários, alguns de integração, poucos E2E</li>
+    <li>Classes de equivalência escolhem os casos; valores-limite testam as bordas</li>
+    <li>Dublês (<code>jest.mock</code>, <code>jest.fn</code>, <code>jest.spyOn</code>) tiram o banco de cena e permitem verificar o que <em>não</em> aconteceu</li>
+    <li>Supertest testa o <code>app.js</code> sem abrir porta; <code>request.agent</code> mantém a sessão como um navegador</li>
+    <li>Cobertura aponta o que ninguém testou; TDD escreve o critério de sucesso antes do código</li>
+</ul>
+        </div>
+    </section>
+
+</div>
+
+<div class="controls">
+    <button id="prevBtn">← Anterior</button>
+    <span id="counter">1 / 29</span>
+    <button id="nextBtn">Próximo →</button>
+</div>
+
+<script>
+    const slides = document.querySelectorAll('.slide');
+    const total = slides.length;
+    let current = 0;
+
+    const stepList = document.getElementById('stepList');
+    slides.forEach((slide, i) => {
+        const label = slide.querySelector('h1, h2')?.textContent.trim() || `Slide ${i + 1}`;
+        const li = document.createElement('li');
+        li.textContent = `${i + 1}. ${label}`;
+        li.addEventListener('click', () => { goTo(i); closeMenu(); });
+        stepList.appendChild(li);
+    });
+
+    function goTo(index) {
+        if (index < 0 || index >= total) return;
+        slides[current].classList.remove('active');
+        current = index;
+        slides[current].classList.add('active');
+        updateUI();
+    }
+    function next() { goTo(current + 1); }
+    function prev() { goTo(current - 1); }
+
+    function updateUI() {
+        document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+        document.getElementById('progressFill').style.width = `${((current + 1) / total) * 100}%`;
+        document.querySelectorAll('#stepList li').forEach((li, i) => {
+            li.classList.toggle('current', i === current);
+        });
+        document.getElementById('prevBtn').disabled = current === 0;
+        document.getElementById('nextBtn').disabled = current === total - 1;
+    }
+
+    document.getElementById('nextBtn').addEventListener('click', next);
+    document.getElementById('prevBtn').addEventListener('click', prev);
+
+    document.addEventListener('keydown', (e) => {
+        const menu = document.getElementById('stepMenu');
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+        else if (e.key === 'ArrowLeft') prev();
+        else if (e.key === 'Escape') menu.classList.remove('open');
+    });
+
+    function toggleMenu() { document.getElementById('stepMenu').classList.toggle('open'); }
+    document.getElementById('menuToggle').addEventListener('click', toggleMenu);
+    function closeMenu() { document.getElementById('stepMenu').classList.remove('open'); }
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const code = btn.parentElement.querySelector('code').innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                const original = btn.textContent;
+                btn.textContent = 'Copiado!';
+                setTimeout(() => btn.textContent = original, 1400);
+            });
+        });
+    });
+
+    if (window.hljs) hljs.highlightAll();
+    updateUI();
+</script>
+
+</body>
+</html>
