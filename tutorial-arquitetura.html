@@ -349,7 +349,7 @@ grep -c "Number.isInteger" src/index.js  # 5</code></pre>
 │   ├── session.js           opções do express-session
 │   └── permissoes.js        matriz RBAC e regra do dono (Parte 3)
 ├── data/
-│   ├── db.js                pool do PostgreSQL (não muda)
+│   ├── db.js                pool do PostgreSQL (ganha um listener no Passo 4)
 │   └── schema.sql           (não muda)
 ├── middlewares/
 │   ├── auth.js              requireLogin, requirePermissao
@@ -662,6 +662,20 @@ async function listar(req, res) {
     <div class="card"><strong>📍 A ordem importa</strong>O <code>naoEncontrado</code> só roda se nenhuma rota respondeu, por isso fica depois de todas. O <code>tratarErros</code> é o último de todos.</div>
     <div class="card"><strong>🔐 Mensagem genérica para o usuário</strong>O detalhe (SQL, stack trace) vai só para o terminal. Mostrar o erro do banco na tela entrega pistas a um atacante.</div>
 </div>
+<p>Falta um erro que não passa por rota nenhuma: o banco cair enquanto o pool tem conexões abertas e paradas. Acrescente ao <code>db.js</code>:</p>
+<div class="code-block">
+    <span class="code-label">src/data/db.js · antes do module.exports</span>
+    <pre><code class="language-javascript">// Se o banco cair, as conexões ociosas do pool emitem "error".
+// Sem este listener, o Node encerraria o processo inteiro.
+pool.on("error", (err) =&gt; {
+    console.error("Conexão com o PostgreSQL perdida:", err.message);
+});</code></pre>
+    <button class="copy-btn">Copiar</button>
+</div>
+<details>
+    <summary>💡 Por que o tratarErros não pega esse erro?</summary>
+    <p>Porque não há requisição em andamento: o aviso vem direto do <code>pool</code>, como um evento, e o Express nem fica sabendo. No Node, um evento <code>"error"</code> sem ninguém escutando derruba o processo. Com o listener, o servidor continua no ar, e a próxima requisição que precisar do banco recebe o 500 do <code>tratarErros</code>. É uma exceção à regra de não mudar comportamento: sem ela, o teste do banco desligado, mais adiante, poderia derrubar o Node.</p>
+</details>
 <details>
     <summary>⚠️ Onde o Express 5 NÃO pega o erro sozinho</summary>
     <p>Dentro de callbacks antigos, como <code>req.session.regenerate((err) =&gt; …)</code> e <code>req.session.destroy((err) =&gt; …)</code>. Ali o erro não vira promessa rejeitada, então chamamos <code>next(err)</code> manualmente. Você verá isso no <code>authController</code>.</p>
@@ -1451,7 +1465,7 @@ function tratarErros(err, req, res, next) {
     <tbody>
         <tr><td><strong>Arquivo de entrada</strong></td><td class="bad">index.js com 410 linhas</td><td class="good">index.js com 9 linhas</td></tr>
         <tr><td><strong>Arquivos .js</strong></td><td>2</td><td>25, o maior com 72 linhas</td></tr>
-        <tr><td><strong>Total de linhas .js</strong></td><td>426</td><td class="warn">562</td></tr>
+        <tr><td><strong>Total de linhas .js</strong></td><td>426</td><td class="warn">568</td></tr>
         <tr><td><strong><code>try/catch</code></strong></td><td class="bad">10</td><td class="good">1 (o do e-mail repetido)</td></tr>
         <tr><td><strong>Onde está o SQL</strong></td><td>espalhado em 13 pontos das rotas</td><td class="good">só em <code>models/</code></td></tr>
         <tr><td><strong>Regra de dono das missões</strong></td><td>dentro de 2 rotas</td><td class="good">só no <code>missaoService</code></td></tr>
