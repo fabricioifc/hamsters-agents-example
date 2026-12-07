@@ -500,36 +500,6 @@ Tests:       2 passed, 2 total</div>
 
     <section class="slide">
         <div class="slide-inner">
-<span class="step-chip ">Conceito</span>
-<h2>Classes de equivalência e valores-limite</h2>
-<p>Não dá para testar todas as entradas possíveis. A saída é agrupar as entradas em <strong>classes</strong> que o código trata do mesmo jeito e testar um representante de cada uma, com atenção especial às <strong>bordas</strong> entre as classes.</p>
-<div class="card-grid">
-    <div class="analogy" style="margin:0;"><strong>🍪 Classes: a fábrica de biscoitos</strong>Ninguém come todos os biscoitos do lote: prova-se um de cada fornada. Se um biscoito da fornada 3 está queimado, provavelmente a fornada 3 inteira está.</div>
-    <div class="analogy" style="margin:0;"><strong>🎢 Limites: o brinquedo do parque</strong>A placa diz "altura mínima 1,20 m". O fiscal atento não mede crianças de 1,50 m: mede as de 1,19 m e 1,20 m, porque é ali que a régua engana.</div>
-</div>
-<p>Aplicando ao <code>lerId</code> do <code>missaoService</code>, que aceita só inteiros a partir de 1:</p>
-<div class="table-wrap">
-<table class="cmp-table">
-    <thead><tr><th>Classe</th><th>Representantes</th><th>Esperado</th></tr></thead>
-    <tbody>
-        <tr><td>Inteiro positivo</td><td><code>"1"</code> (a borda!), <code>"42"</code></td><td class="good">aceito</td></tr>
-        <tr><td>Zero e negativos</td><td><code>"0"</code> (a outra borda!), <code>"-1"</code></td><td class="bad">404</td></tr>
-        <tr><td>Número quebrado</td><td><code>"1.5"</code></td><td class="bad">404</td></tr>
-        <tr><td>Não é número</td><td><code>"abc"</code>, <code>""</code></td><td class="bad">404</td></tr>
-    </tbody>
-</table>
-</div>
-<p>Um <code>&lt; 1</code> trocado por <code>&lt; 0</code> passa despercebido em qualquer teste com <code>"42"</code> ou <code>"-5"</code>. Só o <code>"0"</code> o denuncia.</p>
-<details>
-    <summary>🧪 E para o papel do usuário, quais são as classes?</summary>
-    <p>Papéis válidos (<code>"agente"</code>, <code>"comandante"</code>), ausência de papel (<code>undefined</code>, visitante), texto que não é papel (<code>"hacker"</code>, <code>"Comandante"</code> com maiúscula) e uma classe traiçoeira: nomes que <strong>já existem em todo objeto JavaScript</strong>, como <code>"toString"</code> e <code>"constructor"</code>. É ela que pega a "simplificação" do slide da regressão.</p>
-</details>
-
-        </div>
-    </section>
-
-    <section class="slide">
-        <div class="slide-inner">
 <span class="step-chip ">Passo 4</span>
 <h2>Papéis estranhos e o dono do agente</h2>
 <p>Acrescente ao <code>permissoes.test.js</code> as classes de papéis inválidos e os testes da regra do dono:</p>
