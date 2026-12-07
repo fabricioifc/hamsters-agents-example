@@ -10,6 +10,12 @@ const pool = new Pool({
     database: process.env.DB_NAME,
 });
 
+// Se o banco cair, as conexões ociosas do pool emitem "error".
+// Sem este listener, o Node encerraria o processo inteiro.
+pool.on("error", (err) => {
+    console.error("Conexão com o PostgreSQL perdida:", err.message);
+});
+
 module.exports = pool;
 
 

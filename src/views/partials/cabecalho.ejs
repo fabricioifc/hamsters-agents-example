@@ -1,0 +1,11 @@
+<%# views/partials/cabecalho.ejs — barra de login usada em todas as telas %>
+<% if (usuarioEmail) { %>
+    <p>Logado como <strong><%= usuarioEmail %></strong> —
+        <span class="badge badge-<%= usuarioPapel %>"><%= usuarioPapel %></span>
+        <form action="/logout" method="POST" style="display:inline;">
+            <button type="submit">Sair</button>
+        </form>
+    </p>
+<% } else { %>
+    <p><a href="/login">Entrar</a> <%= typeof convite !== "undefined" ? convite : "" %></p>
+<% } %>
